@@ -6,7 +6,9 @@ export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
   const isAuthenticated = Boolean(session?.token);
-  const isPlayer = session?.user?.role?.toLowerCase() === "player";
+  const isPlayer = ["player", "user"].includes(
+    session?.user?.role?.toLowerCase(),
+  );
 
   const categoriesList = (tournament.categories || []).map((category) => ({
     id: category.id,
