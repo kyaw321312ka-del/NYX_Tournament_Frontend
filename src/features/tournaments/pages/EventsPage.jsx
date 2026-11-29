@@ -6,6 +6,7 @@ export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
   const isAuthenticated = Boolean(session?.token);
+  const isPlayer = session?.user?.role?.toLowerCase() === "player";
 
   const categoriesList = (tournament.categories || []).map((category) => ({
     id: category.id,
@@ -36,6 +37,7 @@ export default function Events({ tournament }) {
   }));
 
   const handleEnrollClick = (category) => {
+    if (!isPlayer) return;
     navigate("/enroll", { state: { tournament, category } });
   };
 
@@ -336,15 +338,17 @@ export default function Events({ tournament }) {
             >
               <button
                 onClick={() => handleEnrollClick(cat)}
-                disabled={cat.isClosed || !isAuthenticated}
+                disabled={cat.isClosed || !isPlayer}
                 title={
                   !isAuthenticated
                     ? "Log in to enroll in this event."
+                    : !isPlayer
+                      ? "Tournament enrollment is available to player accounts only."
                     : undefined
                 }
                 style={{
                   background:
-                    cat.isClosed || !isAuthenticated ? "#9ca3af" : "#ae1236",
+                    cat.isClosed || !isPlayer ? "#9ca3af" : "#ae1236",
                   color: "#fff",
                   border: "none",
                   padding: "12px 24px",
@@ -352,7 +356,7 @@ export default function Events({ tournament }) {
                   fontSize: "14px",
                   fontWeight: "800",
                   cursor:
-                    cat.isClosed || !isAuthenticated
+                    cat.isClosed || !isPlayer
                       ? "not-allowed"
                       : "pointer",
                   boxShadow: "0 3px 12px rgba(174, 18, 54, 0.25)",
@@ -363,6 +367,8 @@ export default function Events({ tournament }) {
                   ? "Enrollment Closed"
                   : !isAuthenticated
                     ? "Log in to Enroll"
+                    : !isPlayer
+                      ? "Players Only"
                     : cat.btnText}
               </button>
             </div>

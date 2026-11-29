@@ -3,8 +3,8 @@ import { useOutletContext } from "react-router-dom";
 import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
-import { getCategoryLeaderboard } from "../api/rankingApi";
-import { getTournaments } from "../../tournaments/api/tournamentApi";
+import { getCategoryRankingPointAwards } from "../../matches/api/matchesApi";
+import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
 
 export default function RankingPage() {
   const outletContext = useOutletContext() || {};
@@ -30,10 +30,9 @@ export default function RankingPage() {
       setLoadingCategories(true);
       setLoadError("");
       try {
-        const result = await getTournaments({
+        const result = await getAdminTournaments({
           page: 1,
           pageSize: 100,
-          authenticated: true,
         });
         const options = result.tournaments.flatMap((tournament) =>
           (Array.isArray(tournament.categories) ? tournament.categories : [])
@@ -92,8 +91,44 @@ export default function RankingPage() {
       setLoadingLeaderboard(true);
       setLoadError("");
       try {
-        const data = await getCategoryLeaderboard(selectedCategoryId);
-        if (!cancelled) setLeaderboardData(data);
+        const awards =
+          await getCategoryRankingPointAwards(selectedCategoryId);
+        if (!cancelled) {
+          setLeaderboardData({
+            entries: awards.map((award, index) => {
+              const registrationId =
+                award.registrationId ??
+                award.registration?.id ??
+                award.id ??
+                index;
+              const position =
+                Number(award.position ?? award.rank) || index + 1;
+              return {
+                ...award,
+                registrationId,
+                player: {
+                  ...award.player,
+                  id:
+                    award.player?.id ??
+                    award.registration?.player?.id ??
+                    award.registration?.playerId ??
+                    "",
+                  name:
+                    award.player?.name ??
+                    award.registration?.player?.name ??
+                    award.registration?.name ??
+                    award.name ??
+                    "Player",
+                },
+                position,
+                label: String(
+                  award.label ?? award.awardName ?? award.position ?? position,
+                ),
+                points: Number(award.points ?? award.pointsAwarded ?? 0),
+              };
+            }),
+          });
+        }
       } catch (requestError) {
         if (!cancelled) {
           setLoadError(

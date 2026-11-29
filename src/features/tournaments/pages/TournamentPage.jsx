@@ -9,7 +9,7 @@ import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import PublishOutlinedIcon from "@mui/icons-material/PublishOutlined";
 import {
-  getTournaments,
+  getAdminTournaments,
   publishTournament,
   unpublishTournament,
 } from "../api/tournamentApi";
@@ -123,10 +123,9 @@ export default function TournamentPage() {
       setIsLoading(true);
       setErrorMessage("");
       try {
-        const result = await getTournaments({
+        const result = await getAdminTournaments({
           page,
           pageSize: PAGE_SIZE,
-          authenticated: true,
         });
         if (cancelled) return;
         setTournaments(result.tournaments);

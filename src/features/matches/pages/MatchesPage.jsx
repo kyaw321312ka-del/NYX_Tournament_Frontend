@@ -12,7 +12,7 @@ import {
   publishCategoryDraw,
   updateMatchResult,
 } from "../api/matchesApi";
-import { getTournaments } from "../../tournaments/api/tournamentApi";
+import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
 
 const cardStyle = {
   backgroundColor: "#ffffff",
@@ -707,7 +707,7 @@ export default function MatchesManagementPage() {
       setLoadingLists(true);
       setError("");
       try {
-        const tournamentResult = await getTournaments({
+        const tournamentResult = await getAdminTournaments({
           page: 1,
           pageSize: 100,
         });

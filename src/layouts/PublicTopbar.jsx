@@ -5,6 +5,7 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import ScoreboardIcon from "@mui/icons-material/Scoreboard";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
+import NotificationBell from "../features/notifications/components/NotificationBell";
 import LogoImg from "../assets/hero.png";
 import { useAuth } from "../features/auth/hooks/useAuth";
 import { resolveApiAssetUrl } from "../core/api/apiClient";
@@ -262,67 +263,76 @@ export default function Topbar() {
 
           {!isAdminPage && session && (
             <div
-              onClick={() => navigate("/profile")}
-              onMouseEnter={() => setShowName(true)}
-              onMouseLeave={() => setShowName(false)}
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "6px",
-                cursor: "pointer",
-                padding: "2px 6px 2px 2px",
-                borderRadius: "20px",
-                background: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                transition: "all 0.2s",
+                gap: "8px",
                 flexShrink: 0,
               }}
-              title="View Profile"
             >
-              <div
-                className="nyx-profile-avatar"
+              <NotificationBell dark />
+              <button
+                type="button"
+                onClick={() => navigate("/profile")}
+                onMouseEnter={() => setShowName(true)}
+                onMouseLeave={() => setShowName(false)}
                 style={{
-                  width: "32px",
-                  height: "32px",
-                  borderRadius: "50%",
-                  background: "#ae1236",
-                  color: "#ffffff",
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: "12px",
-                  fontWeight: "900",
-                  boxShadow: "0 2px 6px rgba(174, 18, 54, 0.4)",
-                  overflow: "hidden",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  cursor: "pointer",
+                  padding: "2px 6px 2px 2px",
+                  borderRadius: "20px",
+                  background: "rgba(255, 255, 255, 0.05)",
+                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                  transition: "all 0.2s",
                 }}
+                title="View Profile"
               >
-                {profileImageUrl ? (
-                  <img
-                    src={profileImageUrl}
-                    alt={displayName}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                ) : (
-                  initials
-                )}
-              </div>
-
-              {showName && (
                 <span
+                  className="nyx-profile-avatar"
                   style={{
-                    fontSize: "12px",
-                    fontWeight: "800",
+                    width: "32px",
+                    height: "32px",
+                    borderRadius: "50%",
+                    background: "#ae1236",
                     color: "#ffffff",
-                    paddingRight: "4px",
-                    whiteSpace: "nowrap",
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: "12px",
+                    fontWeight: "900",
+                    boxShadow: "0 2px 6px rgba(174, 18, 54, 0.4)",
+                    overflow: "hidden",
                   }}
                 >
-                  {displayName}
+                  {profileImageUrl ? (
+                    <img
+                      src={profileImageUrl}
+                      alt={displayName}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    initials
+                  )}
                 </span>
-              )}
+                {showName && (
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: "800",
+                      color: "#ffffff",
+                      paddingRight: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {displayName}
+                  </span>
+                )}
+              </button>
             </div>
           )}
         </div>

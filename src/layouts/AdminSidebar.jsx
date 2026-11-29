@@ -6,6 +6,7 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import LogoImg from "../assets/hero.png";
 import { useAuth } from "../features/auth/hooks/useAuth";
 
@@ -60,6 +61,12 @@ export default function AdminSidebar({ onLogout }) {
       label: "Settings",
       path: "/admin/settings",
       icon: <SettingsOutlinedIcon style={{ fontSize: "22px" }} />,
+    },
+    {
+      id: "notifications",
+      label: "Notifications",
+      path: "/admin/notifications",
+      icon: <NotificationsNoneOutlinedIcon style={{ fontSize: "22px" }} />,
     },
   ];
 

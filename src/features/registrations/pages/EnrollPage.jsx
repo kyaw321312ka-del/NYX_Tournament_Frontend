@@ -11,6 +11,7 @@ import {
 } from "@mui/icons-material";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getEnrollmentPaymentMethods } from "../../payments/api/paymentApi";
+import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 import {
   createPartnerInvitation,
   createTournamentRegistration,
@@ -770,6 +771,36 @@ export default function Enroll() {
                         {currentPayment.paymentMethodName} Transfer Details
                       </div>
                     </div>
+
+                    {currentPayment.qrImageUrl && (
+                      <div>
+                        <div
+                          style={{
+                            marginBottom: "7px",
+                            color: "#727987",
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                          }}
+                        >
+                          SCAN TO PAY
+                        </div>
+                        <img
+                          src={resolveApiAssetUrl(currentPayment.qrImageUrl)}
+                          alt={`${currentPayment.paymentMethodName} payment QR code`}
+                          style={{
+                            display: "block",
+                            width: "180px",
+                            maxWidth: "100%",
+                            height: "180px",
+                            objectFit: "contain",
+                            padding: "8px",
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <div

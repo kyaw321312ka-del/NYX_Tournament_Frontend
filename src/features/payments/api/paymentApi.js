@@ -100,14 +100,27 @@ export async function createPaymentMethod({
   paymentMethodName,
   accountName,
   accountNumber,
+  qrImage,
 }) {
+  if (qrImage) {
+    const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!supportedTypes.includes(qrImage.type)) {
+      throw new Error("Choose a JPEG, PNG, or WebP QR image.");
+    }
+    if (qrImage.size > 5 * 1024 * 1024) {
+      throw new Error("The QR image must be 5 MB or smaller.");
+    }
+  }
+
+  const body = new FormData();
+  body.append("paymentMethodName", paymentMethodName);
+  body.append("accountName", accountName);
+  body.append("accountNumber", accountNumber);
+  if (qrImage) body.append("qrImage", qrImage, qrImage.name);
+
   const response = await apiRequest("/admin/payment-methods", {
     method: "POST",
-    body: JSON.stringify({
-      paymentMethodName,
-      accountName,
-      accountNumber,
-    }),
+    body,
   });
 
   if (

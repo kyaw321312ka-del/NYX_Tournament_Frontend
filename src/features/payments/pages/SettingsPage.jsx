@@ -9,6 +9,7 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
+import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 import {
   createPaymentMethod,
   getPaymentMethods,
@@ -68,6 +69,7 @@ export default function SettingsPage() {
     owner: "",
     accNo: "",
   });
+  const [newPaymentQrImage, setNewPaymentQrImage] = useState(null);
   const [isCreatingPayment, setIsCreatingPayment] = useState(false);
   const [paymentCreateError, setPaymentCreateError] = useState("");
 
@@ -119,7 +121,7 @@ export default function SettingsPage() {
           owner: paymentMethod.accountName,
           accNo: paymentMethod.accountNumber,
           active: paymentMethod.isActive,
-          qr: "",
+          qr: resolveApiAssetUrl(paymentMethod.qrImageUrl),
         }));
         setPayments((currentPayments) => [
           ...loadedPayments,
@@ -191,6 +193,7 @@ export default function SettingsPage() {
         paymentMethodName: newPayment.name.trim(),
         accountName: newPayment.owner.trim(),
         accountNumber: newPayment.accNo.trim(),
+        qrImage: newPaymentQrImage,
       });
       setPayments((currentPayments) => [
         ...currentPayments,
@@ -200,10 +203,11 @@ export default function SettingsPage() {
           owner: paymentMethod.accountName,
           accNo: paymentMethod.accountNumber,
           active: paymentMethod.isActive,
-          qr: "",
+          qr: resolveApiAssetUrl(paymentMethod.qrImageUrl),
         },
       ]);
       setNewPayment({ name: "", owner: "", accNo: "" });
+      setNewPaymentQrImage(null);
       setShowAddModal(false);
       triggerToast("New payment gateway account added successfully.");
     } catch (error) {
@@ -1283,6 +1287,27 @@ export default function SettingsPage() {
                   required
                 />
               </div>
+              <div style={{ marginBottom: "14px" }}>
+                <label style={styles.label}>QR IMAGE (OPTIONAL)</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) =>
+                    setNewPaymentQrImage(event.target.files?.[0] || null)
+                  }
+                  style={{ ...styles.input, padding: "8px" }}
+                />
+                <p
+                  style={{
+                    margin: "5px 0 0",
+                    color: "#64748b",
+                    fontSize: "11px",
+                  }}
+                >
+                  JPEG, PNG, or WebP; maximum 5 MB.
+                  {newPaymentQrImage ? ` Selected: ${newPaymentQrImage.name}` : ""}
+                </p>
+              </div>
               {paymentCreateError && (
                 <p
                   role="alert"
@@ -1308,6 +1333,7 @@ export default function SettingsPage() {
                   onClick={() => {
                     setShowAddModal(false);
                     setPaymentCreateError("");
+                    setNewPaymentQrImage(null);
                   }}
                   disabled={isCreatingPayment}
                   style={styles.btnSecondary}

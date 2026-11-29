@@ -9,7 +9,7 @@ import EditModeIcon from "@mui/icons-material/Edit";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import {
   getDrawConfigurationOptions,
-  getTournament,
+  getAdminTournament,
   getTournamentCategories,
   publishTournament,
   unpublishTournament,
@@ -168,7 +168,7 @@ export default function TournamentDetailsPage() {
       setIsLoading(true);
       setLoadError("");
       try {
-        const tournament = await getTournament(id, { authenticated: true });
+        const tournament = await getAdminTournament(id);
         if (cancelled) return;
 
         setOriginalTournament({

@@ -72,7 +72,7 @@ export async function apiRequest(
   if (authenticated && !token) {
     throw new Error("Admin authentication is required. Sign in again.");
   }
-  if (token) {
+  if (authenticated && token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 

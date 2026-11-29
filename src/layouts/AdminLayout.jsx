@@ -11,11 +11,13 @@ import PlayersPage from "../features/players/pages/PlayersPage";
 import PlayerDetailsPage from "../features/players/pages/PlayerDetailsPage";
 import RankingPage from "../features/rankings/pages/RankingPage";
 import SettingsPage from "../features/payments/pages/SettingsPage";
+import NotificationsPage from "../features/notifications/pages/NotificationsPage";
 
 // Sidebar Component
 import Sidebar from "./AdminSidebar";
 import { useAuth } from "../features/auth/hooks/useAuth";
 import ProtectedRoute from "../features/auth/components/ProtectedRoute";
+import NotificationBell from "../features/notifications/components/NotificationBell";
 
 // Dashboard Layout Component with conditional Top Header rendering
 function DashboardLayout({
@@ -92,44 +94,47 @@ function DashboardLayout({
               </p>
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                backgroundColor: "#f8fafc",
-                padding: "6px 12px",
-                borderRadius: "8px",
-                border: "1px solid #e2e8f0",
-              }}
-            >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <NotificationBell />
               <div
                 style={{
-                  width: "28px",
-                  height: "28px",
-                  backgroundColor: "#0f172a",
-                  color: "#fff",
-                  borderRadius: "50%",
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "12px",
+                  gap: "10px",
+                  backgroundColor: "#f8fafc",
+                  padding: "6px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
                 }}
               >
-                {initials}
-              </div>
-              <div style={{ textAlign: "left" }}>
                 <div
                   style={{
-                    fontSize: "11px",
-                    fontWeight: "bold",
-                    color: "#0f172a",
+                    width: "28px",
+                    height: "28px",
+                    backgroundColor: "#0f172a",
+                    color: "#fff",
+                    borderRadius: "50%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "12px",
                   }}
                 >
-                  Administrator
+                  {initials}
                 </div>
-                <div style={{ fontSize: "9px", color: "#64748b" }}>
-                  {displayName}
+                <div style={{ textAlign: "left" }}>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: "bold",
+                      color: "#0f172a",
+                    }}
+                  >
+                    Administrator
+                  </div>
+                  <div style={{ fontSize: "9px", color: "#64748b" }}>
+                    {displayName}
+                  </div>
                 </div>
               </div>
             </div>
@@ -313,6 +318,21 @@ export default function AdminDashboard() {
               onLogout={handleLogout}
             >
               <SettingsPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="notifications"
+        element={
+          <ProtectedRoute session={session}>
+            <DashboardLayout
+              activeTitle="Notifications"
+              activeSubtitle="Review and manage notifications for your signed-in account."
+              onLogout={handleLogout}
+            >
+              <NotificationsPage />
             </DashboardLayout>
           </ProtectedRoute>
         }

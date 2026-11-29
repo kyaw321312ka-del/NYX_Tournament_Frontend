@@ -2,7 +2,7 @@ import { apiRequest } from "../../../core/api/apiClient";
 
 export async function getCategoryLeaderboard(
   categoryId,
-  { authenticated = true } = {},
+  { authenticated = false } = {},
 ) {
   if (categoryId == null || String(categoryId).trim() === "") {
     throw new Error("A tournament category is required to load its leaderboard.");

@@ -1,6 +1,6 @@
 import { apiRequest } from "../../../core/api/apiClient";
 
-export async function getTournamentCategories({ authenticated = true } = {}) {
+export async function getTournamentCategories({ authenticated = false } = {}) {
   const response = await apiRequest("/auth/categories", { authenticated });
 
   if (
@@ -75,6 +75,26 @@ export async function getTournaments({
   };
 }
 
+export async function getAdminTournaments({ page = 1, pageSize = 20 } = {}) {
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+  const response = await apiRequest(`/admin/tournaments?${query}`);
+
+  if (response?.success !== true || !Array.isArray(response.data)) {
+    throw new Error(
+      (typeof response?.message === "string" && response.message) ||
+        "The server returned an invalid admin tournament list.",
+    );
+  }
+
+  return {
+    tournaments: response.data,
+    pagination: response.pagination,
+  };
+}
+
 export async function getTournament(id, { authenticated = false } = {}) {
   const response = await apiRequest(
     `/tournaments/${encodeURIComponent(id)}`,
@@ -89,6 +109,25 @@ export async function getTournament(id, { authenticated = false } = {}) {
     throw new Error(
       (typeof response?.message === "string" && response.message) ||
         "The server returned invalid tournament details.",
+    );
+  }
+
+  return response.data;
+}
+
+export async function getAdminTournament(id) {
+  const response = await apiRequest(
+    `/admin/tournaments/${encodeURIComponent(id)}`,
+  );
+
+  if (
+    response?.success !== true ||
+    !response.data ||
+    String(response.data.id) !== String(id)
+  ) {
+    throw new Error(
+      (typeof response?.message === "string" && response.message) ||
+        "The server returned invalid admin tournament details.",
     );
   }
 
