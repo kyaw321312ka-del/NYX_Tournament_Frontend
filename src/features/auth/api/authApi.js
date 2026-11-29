@@ -160,11 +160,11 @@ export async function logout() {
 }
 
 export async function getCurrentUser() {
-  const response = await apiRequest("/auth/me");
+  const response = await apiRequest("/users/me");
   if (
     response?.success !== true ||
-    !response.data?.user ||
-    typeof response.data.user.role !== "string"
+    !response.data ||
+    typeof response.data.role !== "string"
   ) {
     const message =
       (typeof response?.message === "string" && response.message) ||
@@ -172,7 +172,7 @@ export async function getCurrentUser() {
     throw new Error(message);
   }
 
-  return response.data.user;
+  return response.data;
 }
 
 export async function updateCurrentUser(updates, files = {}) {

@@ -27,6 +27,15 @@ import {
   respondToPartnerInvitation,
 } from "../../registrations/api/registrationApi";
 
+const INVITATION_STATUS_OPTIONS = [
+  "all",
+  "pending",
+  "accepted",
+  "declined",
+  "expired",
+  "cancelled",
+];
+
 function getUserCategories(userCategories) {
   if (!Array.isArray(userCategories)) return [];
 
@@ -183,6 +192,9 @@ export default function Profile() {
   const [receivedInvitations, setReceivedInvitations] = useState([]);
   const [sentInvitationPage, setSentInvitationPage] = useState(1);
   const [receivedInvitationPage, setReceivedInvitationPage] = useState(1);
+  const [sentInvitationStatus, setSentInvitationStatus] = useState("all");
+  const [receivedInvitationStatus, setReceivedInvitationStatus] =
+    useState("all");
   const [sentInvitationPageCount, setSentInvitationPageCount] = useState(1);
   const [receivedInvitationPageCount, setReceivedInvitationPageCount] =
     useState(1);
@@ -287,8 +299,14 @@ export default function Profile() {
       setInvitationsLoading(true);
       setInvitationsError("");
       const [sentResult, receivedResult] = await Promise.allSettled([
-        getPartnerInvitations("sent", { page: sentInvitationPage }),
-        getPartnerInvitations("received", { page: receivedInvitationPage }),
+        getPartnerInvitations("sent", {
+          page: sentInvitationPage,
+          status: sentInvitationStatus,
+        }),
+        getPartnerInvitations("received", {
+          page: receivedInvitationPage,
+          status: receivedInvitationStatus,
+        }),
       ]);
 
       if (cancelled) return;
@@ -331,6 +349,8 @@ export default function Profile() {
     invitationRefresh,
     sentInvitationPage,
     receivedInvitationPage,
+    sentInvitationStatus,
+    receivedInvitationStatus,
   ]);
 
   useEffect(() => {
@@ -1804,8 +1824,10 @@ export default function Profile() {
                   page: sentInvitationPage,
                   pageCount: sentInvitationPageCount,
                   setPage: setSentInvitationPage,
+                  status: sentInvitationStatus,
+                  setStatus: setSentInvitationStatus,
                   otherUser: (invitation) => invitation.invitedUser,
-                  emptyText: "You have no pending sent invitations.",
+                  emptyText: "No sent invitations match this filter.",
                   actions: (invitation) =>
                     invitation.status === "pending" ? (
                       <button
@@ -1837,8 +1859,10 @@ export default function Profile() {
                   page: receivedInvitationPage,
                   pageCount: receivedInvitationPageCount,
                   setPage: setReceivedInvitationPage,
+                  status: receivedInvitationStatus,
+                  setStatus: setReceivedInvitationStatus,
                   otherUser: (invitation) => invitation.inviter,
-                  emptyText: "You have no pending received invitations.",
+                  emptyText: "No received invitations match this filter.",
                   actions: (invitation) =>
                     invitation.status === "pending" ? (
                       <div style={{ display: "flex", gap: "7px" }}>
@@ -1893,16 +1917,51 @@ export default function Profile() {
                     minWidth: 0,
                   }}
                 >
-                  <h3
+                  <div
                     style={{
-                      margin: "0 0 10px",
-                      color: "#172033",
-                      fontSize: "14px",
-                      fontWeight: "900",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                      marginBottom: "10px",
                     }}
                   >
-                    {group.title} ({group.invitations.length})
-                  </h3>
+                    <h3
+                      style={{
+                        margin: 0,
+                        color: "#172033",
+                        fontSize: "14px",
+                        fontWeight: "900",
+                      }}
+                    >
+                      {group.title} ({group.invitations.length})
+                    </h3>
+                    <select
+                      aria-label={`${group.title} invitation status`}
+                      value={group.status}
+                      disabled={invitationsLoading}
+                      onChange={(event) => {
+                        group.setPage(1);
+                        group.setStatus(event.target.value);
+                      }}
+                      style={{
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "7px",
+                        background: "#fff",
+                        color: "#334155",
+                        padding: "6px 8px",
+                        fontSize: "11px",
+                        textTransform: "capitalize",
+                      }}
+                    >
+                      {INVITATION_STATUS_OPTIONS.map((status) => (
+                        <option key={status} value={status}>
+                          {status === "all" ? "All statuses" : status}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   {group.invitations.length === 0 ? (
                     <p
                       style={{
@@ -1996,6 +2055,29 @@ export default function Profile() {
                               {invitation.category?.categoryName ||
                                 "Category"}
                             </div>
+                            {invitation.createdAt && (
+                              <div
+                                style={{
+                                  marginTop: "4px",
+                                  color: "#64748b",
+                                  fontSize: "10px",
+                                }}
+                              >
+                                Sent {formatInvitationExpiry(invitation.createdAt)}
+                              </div>
+                            )}
+                            {invitation.respondedAt && (
+                              <div
+                                style={{
+                                  marginTop: "4px",
+                                  color: "#64748b",
+                                  fontSize: "10px",
+                                }}
+                              >
+                                Responded{" "}
+                                {formatInvitationExpiry(invitation.respondedAt)}
+                              </div>
+                            )}
                             {invitation.expiresAt && (
                               <div
                                 style={{

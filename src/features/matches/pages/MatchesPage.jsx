@@ -13,6 +13,7 @@ import {
   updateMatchResult,
 } from "../api/matchesApi";
 import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
+import { getAdminCategoryPartnerInvitations } from "../../registrations/api/registrationApi";
 
 const cardStyle = {
   backgroundColor: "#ffffff",
@@ -52,6 +53,14 @@ const BRACKET_MATCH_BASE_GAP = 8;
 const BRACKET_MATCH_BASE_PITCH =
   BRACKET_MATCH_HEIGHT + BRACKET_MATCH_BASE_GAP;
 const THIRD_PLACE_FILTER = "__third_place_match__";
+const INVITATION_STATUS_OPTIONS = [
+  "all",
+  "pending",
+  "accepted",
+  "declined",
+  "expired",
+  "cancelled",
+];
 
 function getBracketMatchGap(roundIndex) {
   return Math.max(
@@ -68,6 +77,19 @@ function getBracketRoundPadding(roundIndex) {
 
 function messageFrom(error, fallback) {
   return error instanceof Error ? error.message : fallback;
+}
+
+function formatInvitationDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 function shuffle(items) {
@@ -695,6 +717,12 @@ export default function MatchesManagementPage() {
   const [notice, setNotice] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [listReloadKey, setListReloadKey] = useState(0);
+  const [adminInvitations, setAdminInvitations] = useState([]);
+  const [adminInvitationPage, setAdminInvitationPage] = useState(1);
+  const [adminInvitationPageCount, setAdminInvitationPageCount] = useState(1);
+  const [adminInvitationStatus, setAdminInvitationStatus] = useState("all");
+  const [adminInvitationsLoading, setAdminInvitationsLoading] = useState(false);
+  const [adminInvitationsError, setAdminInvitationsError] = useState("");
   const [selectedBracketRound, setSelectedBracketRound] = useState("All");
   const [bracketZoom, setBracketZoom] = useState(1);
   const [participantSearch, setParticipantSearch] = useState("");
@@ -809,6 +837,54 @@ export default function MatchesManagementPage() {
       cancelled = true;
     };
   }, [selectedCategoryId, reloadKey]);
+
+  useEffect(() => {
+    if (!selectedCategoryId) return undefined;
+
+    let cancelled = false;
+    async function loadInvitationHistory() {
+      setAdminInvitationsLoading(true);
+      setAdminInvitationsError("");
+      try {
+        const result = await getAdminCategoryPartnerInvitations(
+          selectedCategoryId,
+          {
+            page: adminInvitationPage,
+            pageSize: 20,
+            status: adminInvitationStatus,
+          },
+        );
+        if (cancelled) return;
+        setAdminInvitations(result.invitations);
+        setAdminInvitationPageCount(
+          Math.max(1, Number(result.pagination.pageCount) || 1),
+        );
+      } catch (requestError) {
+        if (!cancelled) {
+          setAdminInvitations([]);
+          setAdminInvitationPageCount(1);
+          setAdminInvitationsError(
+            messageFrom(
+              requestError,
+              "Unable to load category invitation history.",
+            ),
+          );
+        }
+      } finally {
+        if (!cancelled) setAdminInvitationsLoading(false);
+      }
+    }
+
+    loadInvitationHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedCategoryId,
+    adminInvitationPage,
+    adminInvitationStatus,
+    reloadKey,
+  ]);
 
   const selectedTournament = tournaments.find(
     (tournament) => String(tournament.id) === selectedTournamentId,
@@ -1096,6 +1172,7 @@ export default function MatchesManagementPage() {
 
   function handleCategoryChange(nextCategoryId) {
     setSelectedCategoryId(nextCategoryId);
+    setAdminInvitationPage(1);
     setSelectedBracketRound("All");
     setEligibleRegistrations([]);
     setDraw(null);
@@ -1116,6 +1193,7 @@ export default function MatchesManagementPage() {
     const tournamentCategories = Array.isArray(tournament?.categories)
       ? tournament.categories
       : [];
+    setAdminInvitationPage(1);
     setCategories(tournamentCategories);
     setSelectedCategoryId(
       String(tournamentCategories[0]?.id ?? ""),
@@ -2032,6 +2110,172 @@ export default function MatchesManagementPage() {
             No categories are available. Add tournament categories before
             managing draws.
           </p>
+        </section>
+      )}
+
+      {!loadingLists && selectedCategoryId && (
+        <section style={cardStyle}>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              marginBottom: "14px",
+            }}
+          >
+            <div>
+              <h2 style={{ margin: "0 0 4px", fontSize: "17px" }}>
+                Partner invitation history
+              </h2>
+              <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
+                {selectedCategory?.categoryName || selectedCategory?.name}
+                {" · "}
+                {adminInvitations.length} invitations
+              </p>
+            </div>
+            <label
+              style={{
+                color: "#475569",
+                fontSize: "11px",
+                fontWeight: 700,
+              }}
+            >
+              Status
+              <select
+                value={adminInvitationStatus}
+                disabled={adminInvitationsLoading}
+                onChange={(event) => {
+                  setAdminInvitationStatus(event.target.value);
+                  setAdminInvitationPage(1);
+                }}
+                style={{ ...inputStyle, minWidth: "150px", marginTop: "5px" }}
+              >
+                {INVITATION_STATUS_OPTIONS.map((status) => (
+                  <option key={status} value={status}>
+                    {status === "all" ? "All statuses" : status}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {adminInvitationsError && (
+            <div
+              role="alert"
+              style={{
+                marginBottom: "12px",
+                color: "#b91c1c",
+                fontSize: "12px",
+              }}
+            >
+              {adminInvitationsError}
+              <button
+                type="button"
+                onClick={() => setReloadKey((key) => key + 1)}
+                style={{ ...buttonStyle, marginLeft: "10px", padding: "7px 10px" }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {adminInvitationsLoading ? (
+            <p role="status" style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+              Loading invitation history…
+            </p>
+          ) : adminInvitations.length === 0 && !adminInvitationsError ? (
+            <p style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+              No invitations match this status.
+            </p>
+          ) : (
+            <div style={{ display: "grid", gap: "9px" }}>
+              {adminInvitations.map((invitation) => (
+                <article
+                  key={invitation.id}
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    gap: "10px",
+                    padding: "12px",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "9px",
+                  }}
+                >
+                  <div>
+                    <div style={{ color: "#172033", fontSize: "12px", fontWeight: 800 }}>
+                      {invitation.inviter?.name || "Player"} invited{" "}
+                      {invitation.invitedUser?.name || "player"}
+                    </div>
+                    <div style={{ marginTop: "4px", color: "#64748b", fontSize: "11px" }}>
+                      {invitation.category?.tournament?.title ||
+                        selectedTournament?.title ||
+                        "Tournament"}
+                      {" · "}
+                      {invitation.category?.categoryName ||
+                        selectedCategory?.categoryName ||
+                        selectedCategory?.name ||
+                        "Category"}
+                    </div>
+                    <div style={{ marginTop: "5px", color: "#64748b", fontSize: "10px" }}>
+                      {formatInvitationDate(invitation.createdAt) &&
+                        `Sent ${formatInvitationDate(invitation.createdAt)}`}
+                      {invitation.respondedAt &&
+                        ` · Responded ${formatInvitationDate(invitation.respondedAt)}`}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      color: invitation.status === "pending" ? "#92400e" : "#475569",
+                      background: invitation.status === "pending" ? "#fef3c7" : "#e2e8f0",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "10px",
+                      fontWeight: 800,
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {invitation.status}
+                  </span>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {adminInvitationPageCount > 1 && !adminInvitationsLoading && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                marginTop: "12px",
+              }}
+            >
+              <button
+                type="button"
+                disabled={adminInvitationPage <= 1}
+                onClick={() => setAdminInvitationPage((page) => page - 1)}
+                style={{ ...buttonStyle, padding: "7px 10px" }}
+              >
+                Previous
+              </button>
+              <span style={{ color: "#64748b", fontSize: "11px" }}>
+                Page {adminInvitationPage} of {adminInvitationPageCount}
+              </span>
+              <button
+                type="button"
+                disabled={adminInvitationPage >= adminInvitationPageCount}
+                onClick={() => setAdminInvitationPage((page) => page + 1)}
+                style={{ ...buttonStyle, padding: "7px 10px" }}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </section>
       )}
 

@@ -54,15 +54,19 @@ export async function createPartnerInvitation(
 
 export async function getPartnerInvitations(
   direction,
-  { page = 1, pageSize = 20 } = {},
+  { page = 1, pageSize = 20, status = "all" } = {},
 ) {
   if (!["sent", "received"].includes(direction)) {
     throw new Error("Invitation direction must be sent or received.");
+  }
+  if (!["all", "pending", "accepted", "declined", "expired", "cancelled"].includes(status)) {
+    throw new Error("Unsupported invitation status filter.");
   }
 
   const query = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
+    status,
   });
   const response = await apiRequest(
     `/registrations/partner-invitations/${direction}?${query}`,
@@ -73,6 +77,45 @@ export async function getPartnerInvitations(
       getErrorMessage(
         response,
         `The server returned an invalid ${direction} invitations list.`,
+      ),
+    );
+  }
+
+  return {
+    invitations: response.data,
+    pagination: response.pagination || {
+      page,
+      pageSize,
+      total: response.data.length,
+      pageCount: 1,
+    },
+  };
+}
+
+export async function getAdminCategoryPartnerInvitations(
+  categoryId,
+  { page = 1, pageSize = 20, status = "all" } = {},
+) {
+  if (categoryId == null || String(categoryId).trim() === "") {
+    throw new Error("A tournament category is required to load invitation history.");
+  }
+  if (!["all", "pending", "accepted", "declined", "expired", "cancelled"].includes(status)) {
+    throw new Error("Unsupported invitation status filter.");
+  }
+
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+    status,
+  });
+  const response = await apiRequest(
+    `/admin/tournament-categories/${encodeURIComponent(categoryId)}/partner-invitations?${query}`,
+  );
+  if (response?.success !== true || !Array.isArray(response.data)) {
+    throw new Error(
+      getErrorMessage(
+        response,
+        "The server returned an invalid category invitation history.",
       ),
     );
   }

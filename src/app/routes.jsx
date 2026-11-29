@@ -41,14 +41,15 @@ function NotificationsRoute() {
 function PlayerOnlyRoute({ children }) {
   const { session } = useAuth();
   const location = useLocation();
+  const role = session?.user?.role?.toLowerCase();
 
   if (!session) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
-  if (session.user?.role?.toLowerCase() !== "player") {
+  if (!["player", "user"].includes(role)) {
     return (
       <Navigate
-        to={session.user?.role?.toLowerCase() === "admin" ? "/admin/tournament" : "/"}
+        to={role === "admin" ? "/admin/tournament" : "/"}
         replace
       />
     );
