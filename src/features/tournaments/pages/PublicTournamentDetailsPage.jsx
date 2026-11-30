@@ -8,7 +8,6 @@ import {
 import Overview from "./PublicOverviewPage";
 import Events from "./EventsPage";
 import BracketsSchedule from "../../draws/pages/BracketsPage";
-import RegisteredPlayers, { approvedPlayersDatabase } from "../../players/pages/PlayersDirectoryPage";
 import { getTournament } from "../api/tournamentApi";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 
@@ -92,11 +91,6 @@ export default function TournamentDetails() {
       cancelled = true;
     };
   }, [id]);
-
-  // Approved players စုစုပေါင်းအရေအတွက်ကို dynamic ဖြင့် ရယူခြင်း (လိုအပ်ပါက တကယ့် API count ဖြင့် အစားထိုးနိုင်သည်)
-  const totalApprovedPlayers = approvedPlayersDatabase
-    ? approvedPlayersDatabase.length
-    : 0;
 
   const handleEnroll = () => {
     navigate(`/register`, { state: { tournament } });
@@ -351,7 +345,7 @@ export default function TournamentDetails() {
           </div>
         </div>
 
-        {/* Mini Tabs Header (Registered Players တွင် dynamic count ကို ထည့်သွင်းထားသည်) */}
+        {/* Tournament detail tabs */}
         <div
           style={{
             display: "flex",
@@ -365,10 +359,6 @@ export default function TournamentDetails() {
             { id: "overview", label: "Overview" },
             { id: "categories", label: "Events & Categories" },
             { id: "brackets", label: "Brackets & Schedule" },
-            {
-              id: "players",
-              label: `Registered Players (${totalApprovedPlayers})`,
-            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -401,9 +391,6 @@ export default function TournamentDetails() {
             key={String(tournament.id)}
             tournament={tournament}
           />
-        )}
-        {activeTab === "players" && (
-          <RegisteredPlayers tournament={tournament} />
         )}
       </div>
     </main>
