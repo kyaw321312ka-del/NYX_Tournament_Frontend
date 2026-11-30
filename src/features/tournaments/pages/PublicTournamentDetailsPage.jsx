@@ -397,7 +397,10 @@ export default function TournamentDetails() {
         )}
         {activeTab === "categories" && <Events tournament={tournament} />}
         {activeTab === "brackets" && (
-          <BracketsSchedule tournament={tournament} />
+          <BracketsSchedule
+            key={String(tournament.id)}
+            tournament={tournament}
+          />
         )}
         {activeTab === "players" && (
           <RegisteredPlayers tournament={tournament} />
