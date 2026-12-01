@@ -1,4 +1,9 @@
 import { apiRequest } from "../../../core/api/apiClient";
+import {
+  clearIdempotencyKey,
+  getFileFingerprint,
+  getIdempotencyKey,
+} from "../../../core/api/idempotency";
 
 function getErrorMessage(response, fallback) {
   return (
@@ -8,9 +13,12 @@ function getErrorMessage(response, fallback) {
 }
 
 export async function createTournamentRegistration(tournamentCategoryId) {
+  const scope = `registration:${tournamentCategoryId}`;
+  const idempotencyKey = getIdempotencyKey(scope, { tournamentCategoryId });
   const response = await apiRequest("/registrations", {
     method: "POST",
     body: JSON.stringify({ tournamentCategoryId }),
+    headers: { "Idempotency-Key": idempotencyKey },
   });
 
   const registrationId =
@@ -24,6 +32,7 @@ export async function createTournamentRegistration(tournamentCategoryId) {
     );
   }
 
+  clearIdempotencyKey(scope, idempotencyKey);
   return { ...response.data, id: registrationId };
 }
 
@@ -136,9 +145,19 @@ export async function respondToPartnerInvitation(invitationId, action) {
     throw new Error("Unsupported partner invitation action.");
   }
 
+  const scope = `partner-invitation-accept:${invitationId}`;
+  const idempotencyKey =
+    action === "accept"
+      ? getIdempotencyKey(scope, { invitationId, action })
+      : null;
   const response = await apiRequest(
     `/registrations/partner-invitations/${encodeURIComponent(invitationId)}/${action}`,
-    { method: "POST" },
+    {
+      method: "POST",
+      ...(idempotencyKey
+        ? { headers: { "Idempotency-Key": idempotencyKey } }
+        : {}),
+    },
   );
 
   if (response?.success !== true) {
@@ -150,6 +169,7 @@ export async function respondToPartnerInvitation(invitationId, action) {
     );
   }
 
+  if (idempotencyKey) clearIdempotencyKey(scope, idempotencyKey);
   return response.data;
 }
 
@@ -202,6 +222,22 @@ export async function submitRegistrationPayment({
   transactionReference,
   proof,
 }) {
+  const proofFingerprint = proof ? await getFileFingerprint(proof) : null;
+  const scope = `payment-submit:${registrationId}`;
+  const idempotencyPayload = {
+    registrationId,
+    paymentMethodId,
+    transactionReference: transactionReference?.trim() || "",
+    proof: proof
+      ? {
+          name: proof.name,
+          size: proof.size,
+          type: proof.type,
+          sha256: proofFingerprint,
+        }
+      : null,
+  };
+  const idempotencyKey = getIdempotencyKey(scope, idempotencyPayload);
   const formData = new FormData();
   formData.append("paymentMethodId", String(paymentMethodId));
   if (transactionReference?.trim()) {
@@ -214,6 +250,7 @@ export async function submitRegistrationPayment({
     {
       method: "POST",
       body: formData,
+      headers: { "Idempotency-Key": idempotencyKey },
     },
   );
 
@@ -223,5 +260,6 @@ export async function submitRegistrationPayment({
     );
   }
 
+  clearIdempotencyKey(scope, idempotencyKey);
   return response;
 }

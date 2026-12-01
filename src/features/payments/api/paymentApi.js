@@ -1,4 +1,8 @@
 import { apiRequest } from "../../../core/api/apiClient";
+import {
+  clearIdempotencyKey,
+  getIdempotencyKey,
+} from "../../../core/api/idempotency";
 
 async function fetchPaymentMethods(path) {
   const response = await apiRequest(path);
@@ -52,9 +56,14 @@ export async function verifyPayment(id) {
   if (id == null || String(id).trim() === "") {
     throw new Error("A payment ID is required.");
   }
+  const scope = `payment-verify:${id}`;
+  const idempotencyKey = getIdempotencyKey(scope, { id, action: "verify" });
   const response = await apiRequest(
     `/admin/payments/${encodeURIComponent(id)}/verify`,
-    { method: "PATCH" },
+    {
+      method: "PATCH",
+      headers: { "Idempotency-Key": idempotencyKey },
+    },
   );
   if (
     response?.success !== true ||
@@ -66,6 +75,7 @@ export async function verifyPayment(id) {
         "The server did not confirm the payment as paid.",
     );
   }
+  clearIdempotencyKey(scope, idempotencyKey);
   return response.data;
 }
 
@@ -76,11 +86,19 @@ export async function rejectPayment(id, rejectionReason) {
   if (typeof rejectionReason !== "string" || !rejectionReason.trim()) {
     throw new Error("A rejection reason is required.");
   }
+  const normalizedReason = rejectionReason.trim();
+  const scope = `payment-reject:${id}`;
+  const idempotencyKey = getIdempotencyKey(scope, {
+    id,
+    action: "reject",
+    rejectionReason: normalizedReason,
+  });
   const response = await apiRequest(
     `/admin/payments/${encodeURIComponent(id)}/reject`,
     {
       method: "PATCH",
-      body: JSON.stringify({ rejectionReason: rejectionReason.trim() }),
+      body: JSON.stringify({ rejectionReason: normalizedReason }),
+      headers: { "Idempotency-Key": idempotencyKey },
     },
   );
   if (
@@ -93,6 +111,7 @@ export async function rejectPayment(id, rejectionReason) {
         "The server did not confirm the payment as rejected.",
     );
   }
+  clearIdempotencyKey(scope, idempotencyKey);
   return response.data;
 }
 
