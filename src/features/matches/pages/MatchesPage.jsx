@@ -497,15 +497,6 @@ function getMatchGames(match) {
   }));
 }
 
-function getBestOfGameCount(matchFormat) {
-  const match = String(matchFormat || "").match(/best\s+of\s+(\d+)/i);
-  if (!match) return null;
-  const count = Number(match[1]);
-  return Number.isInteger(count) && count > 0 && count % 2 === 1
-    ? count
-    : null;
-}
-
 function isByeMatch(match) {
   return (
     getMatchStatus(match) === "bye" ||
@@ -546,15 +537,21 @@ function isMatchPlayable(match, registrationsById, registrationsByPosition) {
   );
 }
 
-function getBadmintonGameWinner(game) {
+function getBadmintonGameWinner(game, scoringRules) {
   const firstScore = game.participant1Score;
   const secondScore = game.participant2Score;
   const highScore = Math.max(firstScore, secondScore);
-  const scoreDifference = Math.abs(firstScore - secondScore);
+  const lowScore = Math.min(firstScore, secondScore);
+  const firstValidWinningScore = Math.min(
+    scoringRules?.maxPoints ?? 0,
+    Math.max(
+      scoringRules?.pointsToWin ?? 0,
+      lowScore + (scoringRules?.winningMargin ?? 0),
+    ),
+  );
   if (
-    highScore > 30 ||
-    highScore < 21 ||
-    (highScore < 30 && scoreDifference < 2)
+    !scoringRules ||
+    highScore !== firstValidWinningScore
   ) {
     return null;
   }
@@ -892,9 +889,30 @@ export default function MatchesManagementPage() {
   const selectedCategory = categories.find(
     (category) => String(category.id) === selectedCategoryId,
   );
-  const bestOfGames = getBestOfGameCount(selectedCategory?.matchFormat);
-  const gamesToWin = bestOfGames ? Math.ceil(bestOfGames / 2) : null;
-  const maxScoreGames = bestOfGames ?? 5;
+  const rawScoringRules = draw?.configuration?.scoringRules;
+  const scoringRules = rawScoringRules
+    ? {
+        pointsToWin: Number(rawScoringRules.pointsToWin),
+        winningMargin: Number(rawScoringRules.winningMargin),
+        maxPoints: Number(rawScoringRules.maxPoints),
+        gamesToWin: Number(rawScoringRules.gamesToWin),
+      }
+    : null;
+  const hasValidScoringRules =
+    scoringRules &&
+    Number.isInteger(scoringRules.pointsToWin) &&
+    scoringRules.pointsToWin > 0 &&
+    Number.isInteger(scoringRules.winningMargin) &&
+    scoringRules.winningMargin > 0 &&
+    Number.isInteger(scoringRules.maxPoints) &&
+    scoringRules.maxPoints >= scoringRules.pointsToWin &&
+    scoringRules.winningMargin <= scoringRules.maxPoints &&
+    Number.isInteger(scoringRules.gamesToWin) &&
+    scoringRules.gamesToWin > 0;
+  const gamesToWin = hasValidScoringRules
+    ? scoringRules.gamesToWin
+    : null;
+  const maxScoreGames = gamesToWin == null ? 0 : gamesToWin * 2 - 1;
   const drawFormat =
     selectedCategory?.drawConfiguration?.drawFormat ??
     selectedCategory?.drawFormat ??
@@ -1450,12 +1468,18 @@ export default function MatchesManagementPage() {
       );
       return;
     }
+    if (!hasValidScoringRules) {
+      setActionError(
+        "This draw has no valid scoring-rule snapshot. Create a new draft before recording results.",
+      );
+      return;
+    }
 
     const existingGames = getMatchGames(match);
     setScoreGames(
       existingGames.length
         ? existingGames
-        : Array.from({ length: bestOfGames ?? 3 }, (_, index) => ({
+        : Array.from({ length: maxScoreGames }, (_, index) => ({
             gameNumber: index + 1,
             participant1Score: "",
             participant2Score: "",
@@ -1520,11 +1544,11 @@ export default function MatchesManagementPage() {
       return;
     }
     const invalidGameIndex = games.findIndex(
-      (game) => getBadmintonGameWinner(game) == null,
+      (game) => getBadmintonGameWinner(game, scoringRules) == null,
     );
     if (invalidGameIndex >= 0) {
       setActionError(
-        `Game ${invalidGameIndex + 1} must be won to at least 21 points by 2, with a maximum score of 30.`,
+        `Game ${invalidGameIndex + 1} must end as soon as a player reaches ${scoringRules.pointsToWin} points with a ${scoringRules.winningMargin}-point lead, or reaches the ${scoringRules.maxPoints}-point cap.`,
       );
       return;
     }
@@ -1532,7 +1556,7 @@ export default function MatchesManagementPage() {
       let participant1Wins = 0;
       let participant2Wins = 0;
       for (let index = 0; index < games.length; index += 1) {
-        const winner = getBadmintonGameWinner(games[index]);
+        const winner = getBadmintonGameWinner(games[index], scoringRules);
         if (winner === 1) participant1Wins += 1;
         if (winner === 2) participant2Wins += 1;
         if (
@@ -3524,9 +3548,13 @@ export default function MatchesManagementPage() {
               )}
             </p>
             <p style={{ margin: "0 0 16px", color: "#64748b", fontSize: "12px" }}>
-              Enter the official score: each badminton game is played to 21,
-              must be won by 2, and is capped at 30.{" "}
-              {selectedCategory?.matchFormat || "Best of 3 games"}.
+              Enter the official score: each game is played to{" "}
+              {scoringRules?.pointsToWin} points, must be won by{" "}
+              {scoringRules?.winningMargin}, and is capped at{" "}
+              {scoringRules?.maxPoints}.{" "}
+              {gamesToWin === 1
+                ? "Single game."
+                : `Best of ${maxScoreGames} games.`}
             </p>
             {scoreGames.map((game, index) => (
               <div
@@ -3544,7 +3572,7 @@ export default function MatchesManagementPage() {
                   <input
                     type="number"
                     min="0"
-                    max="30"
+                    max={scoringRules?.maxPoints}
                     step="1"
                     value={game.participant1Score}
                     onChange={(event) =>
@@ -3565,7 +3593,7 @@ export default function MatchesManagementPage() {
                   <input
                     type="number"
                     min="0"
-                    max="30"
+                    max={scoringRules?.maxPoints}
                     step="1"
                     value={game.participant2Score}
                     onChange={(event) =>
