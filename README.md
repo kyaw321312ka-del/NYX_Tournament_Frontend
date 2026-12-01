@@ -1,19 +1,52 @@
-# React + Vite
+# NYX Tournament Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React frontend for the NYX Tournament platform, built with Vite.
 
-Currently, two official plugins are available:
+## Frontend location
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Repository: `kyaw321312ka-del/NYX_Tournament_Frontend`
+- Match result dialog: `src/features/matches/pages/MatchesPage.jsx`
+- Tournament match schedule and public draw: `src/features/draws/pages/BracketsPage.jsx`
 
-## React Compiler
+## Requirements
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+- Node.js 24
+- npm
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+## Local development
 
-## Expanding the ESLint configuration
+Install dependencies and start the Vite development server:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm ci
+npm run dev
+```
+
+Set `VITE_API_BASE_URL` in the local environment to the backend API base URL.
+Do not commit environment files or credentials.
+
+## Checks
+
+```sh
+npm run lint
+npm run build
+```
+
+## Match scoring
+
+The admin match result dialog is implemented in
+`src/features/matches/pages/MatchesPage.jsx`. Match scoring rules are configured
+per tournament category by the backend and included in the published draw
+configuration. The dialog and its client-side validation should use the
+selected category's draw scoring rules rather than assuming a fixed scoring
+format.
+
+## Notifications
+
+Authenticated players and administrators can access notifications from the
+dashboard header. The notification bell shows the unread count and a dropdown
+with the latest five notifications. The dedicated notification page supports
+All and Unread filters, pagination, mark-read actions, and deletion. Opening a
+notification marks it as read and navigates to the related tournament,
+payment/registration history, or match area when that destination is supported
+for the signed-in role.

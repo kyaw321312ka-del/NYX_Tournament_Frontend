@@ -43,7 +43,7 @@ function getPairingType(category) {
   const code = category.code.trim().toUpperCase();
   const name = category.name.toLowerCase();
   if (code === "XD" || name.includes("mixed")) return "mixed_doubles";
-  if (["MD", "WD"].includes(code) || name.includes("doubles")) return "doubles";
+  if (["MD", "WD", "OD"].includes(code) || name.includes("doubles")) return "doubles";
   return "singles";
 }
 

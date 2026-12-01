@@ -2163,6 +2163,7 @@ export default function Profile() {
 
         {/* SECTION D: Tournament Payment Proof Slips History */}
         <div
+          id="payment-history"
           style={{
             background: "#fff",
             border: "1px solid #eef0f3",

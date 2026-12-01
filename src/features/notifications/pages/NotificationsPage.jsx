@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import DoneAllOutlinedIcon from "@mui/icons-material/DoneAllOutlined";
 import MarkEmailReadOutlinedIcon from "@mui/icons-material/MarkEmailReadOutlined";
@@ -10,6 +11,9 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../api/notificationsApi";
+import { getNotificationDestination } from "../utils/notificationNavigation";
+import { notifyNotificationsUpdated } from "../utils/notificationsEvents";
+import { useAuth } from "../../auth/hooks/useAuth";
 
 const PAGE_SIZE = 20;
 const buttonStyle = {
@@ -35,6 +39,8 @@ function formatCreatedAt(value) {
 }
 
 export default function NotificationsPage() {
+  const navigate = useNavigate();
+  const { session } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -104,6 +110,7 @@ export default function NotificationsPage() {
     setActionError("");
     try {
       await operation();
+      notifyNotificationsUpdated();
       await loadNotifications();
     } catch (error) {
       setActionError(
@@ -128,10 +135,32 @@ export default function NotificationsPage() {
   };
 
   const openNotification = async (notification) => {
-    if (!notification.isRead) {
-      await runAction(notification.id, () =>
-        markNotificationRead(notification.id),
+    setBusyAction(String(notification.id));
+    setActionError("");
+    try {
+      if (!notification.isRead) {
+        await markNotificationRead(notification.id);
+        notifyNotificationsUpdated();
+        setNotifications((items) =>
+          items.map((item) =>
+            item.id === notification.id ? { ...item, isRead: true } : item,
+          ),
+        );
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+      const destination = getNotificationDestination(
+        notification,
+        session?.user?.role,
       );
+      if (destination) navigate(destination);
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to open this notification.",
+      );
+    } finally {
+      setBusyAction("");
     }
   };
 
@@ -163,18 +192,31 @@ export default function NotificationsPage() {
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-          <button
-            type="button"
-            onClick={() => handleFilterChange(!unreadOnly)}
-            aria-pressed={unreadOnly}
-            style={{
-              ...buttonStyle,
-              borderColor: unreadOnly ? "#be123c" : "#cbd5e1",
-              color: unreadOnly ? "#be123c" : "#334155",
-            }}
+          <div
+            role="group"
+            aria-label="Filter notifications"
+            style={{ display: "flex", gap: "6px" }}
           >
-            {unreadOnly ? "Show all" : "Unread only"}
-          </button>
+            {[
+              { label: "All", value: false },
+              { label: "Unread", value: true },
+            ].map((filter) => (
+              <button
+                key={filter.label}
+                type="button"
+                onClick={() => handleFilterChange(filter.value)}
+                aria-pressed={unreadOnly === filter.value}
+                style={{
+                  ...buttonStyle,
+                  borderColor:
+                    unreadOnly === filter.value ? "#be123c" : "#cbd5e1",
+                  color: unreadOnly === filter.value ? "#be123c" : "#334155",
+                }}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() =>
@@ -262,7 +304,7 @@ export default function NotificationsPage() {
                   <button
                     type="button"
                     onClick={() => openNotification(notification)}
-                    disabled={isBusy}
+                    disabled={busyAction !== ""}
                     style={{
                       flex: "1 1 300px",
                       padding: 0,
