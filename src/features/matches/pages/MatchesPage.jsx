@@ -149,6 +149,47 @@ function getRegistrationId(registration) {
   );
 }
 
+function getRegistrationUser(registration) {
+  const source = registration?.registration || registration;
+  return (
+    source?.user ||
+    source?.creator ||
+    source?.player ||
+    registration?.user ||
+    registration?.creator ||
+    registration?.player ||
+    null
+  );
+}
+
+function getRegistrationUserId(registration) {
+  const source = registration?.registration || registration;
+  const user = getRegistrationUser(registration);
+  return (
+    user?.userId ??
+    user?.id ??
+    source?.userId ??
+    source?.creatorId ??
+    registration?.userId ??
+    registration?.creatorId ??
+    "—"
+  );
+}
+
+function getRegistrationClubName(registration) {
+  const source = registration?.registration || registration;
+  const user = getRegistrationUser(registration);
+  return (
+    user?.clubName ||
+    user?.teamClub ||
+    source?.clubName ||
+    source?.teamClub ||
+    registration?.clubName ||
+    registration?.teamClub ||
+    "—"
+  );
+}
+
 function getDrawAssignments(draw) {
   if (Array.isArray(draw?.assignments) && draw.assignments.length) {
     return draw.assignments;
@@ -227,17 +268,6 @@ function getRegistrationName(registration) {
     source?.athleteName ||
     source?.name ||
     (names.length ? names.join(" / ") : `Registration #${getRegistrationId(registration)}`)
-  );
-}
-
-function getRegistrationDetail(registration) {
-  const source = registration?.registration || registration;
-  return (
-    registration?.email ||
-    registration?.contactEmail ||
-    source?.email ||
-    source?.contactEmail ||
-    ""
   );
 }
 
@@ -2468,9 +2498,10 @@ export default function MatchesManagementPage() {
                         zIndex: 1,
                       }}
                     >
-                      <th style={{ padding: "11px", width: "52px" }}>NO.</th>
-                      <th style={{ padding: "11px" }}>REGISTRATION ID</th>
-                      <th style={{ padding: "11px" }}>PLAYER / TEAM</th>
+                      <th style={{ padding: "11px", width: "52px" }}>No</th>
+                      <th style={{ padding: "11px" }}>User ID</th>
+                      <th style={{ padding: "11px" }}>Club Name</th>
+                      <th style={{ padding: "11px" }}>Player Name</th>
                       {draw && !isPublished && (
                         <th style={{ padding: "11px", width: "190px" }}>
                           BRACKET POSITION
@@ -2491,21 +2522,15 @@ export default function MatchesManagementPage() {
                             {index + 1}
                           </td>
                           <td style={{ padding: "12px 11px" }}>
-                            #{registrationId}
+                            {getRegistrationUserId(registration)}
                           </td>
                           <td style={{ padding: "12px 11px" }}>
-                            <strong>{getRegistrationName(registration)}</strong>
-                            {getRegistrationDetail(registration) && (
-                              <div
-                                style={{
-                                  marginTop: "3px",
-                                  color: "#64748b",
-                                  fontSize: "11px",
-                                }}
-                              >
-                                {getRegistrationDetail(registration)}
-                              </div>
-                            )}
+                            {getRegistrationClubName(registration)}
+                          </td>
+                          <td style={{ padding: "12px 11px" }}>
+                            <strong>
+                              {getRegistrationName(registration)}
+                            </strong>
                           </td>
                           {draw && !isPublished && (
                             <td style={{ padding: "8px 11px" }}>
