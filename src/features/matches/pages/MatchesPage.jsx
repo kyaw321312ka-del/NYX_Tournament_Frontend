@@ -151,7 +151,13 @@ function getRegistrationId(registration) {
 
 function getRegistrationUser(registration) {
   const source = registration?.registration || registration;
+  const firstMember = Array.isArray(registration?.members)
+    ? registration.members[0]
+    : Array.isArray(source?.members)
+      ? source.members[0]
+      : null;
   return (
+    firstMember ||
     source?.user ||
     source?.creator ||
     source?.player ||
@@ -165,6 +171,17 @@ function getRegistrationUser(registration) {
 function getRegistrationUserId(registration) {
   const source = registration?.registration || registration;
   const user = getRegistrationUser(registration);
+  if (!user) {
+    const members = Array.isArray(registration?.members)
+      ? registration.members
+      : Array.isArray(source?.members)
+        ? source.members
+        : [];
+    if (members.length) {
+      const ids = members.map((member) => member.id ?? member.userId).filter(Boolean);
+      return ids.length ? [...new Set(ids)].join(", ") : "—";
+    }
+  }
   return (
     user?.userId ??
     user?.id ??
@@ -176,9 +193,26 @@ function getRegistrationUserId(registration) {
   );
 }
 
+function formatRegistrationUserId(userId) {
+  if (userId === "—") return userId;
+  const value = String(userId);
+  return value.startsWith("NYX-") ? value : `NYX-${value}`;
+}
+
 function getRegistrationClubName(registration) {
   const source = registration?.registration || registration;
   const user = getRegistrationUser(registration);
+  const members = Array.isArray(registration?.members)
+    ? registration.members
+    : Array.isArray(source?.members)
+      ? source.members
+      : [];
+  if (members.length) {
+    const clubs = members
+      .map((member) => member.clubName || member.profile?.clubName)
+      .filter(Boolean);
+    if (clubs.length) return [...new Set(clubs)].join(", ");
+  }
   return (
     user?.clubName ||
     user?.teamClub ||
@@ -2522,7 +2556,9 @@ export default function MatchesManagementPage() {
                             {index + 1}
                           </td>
                           <td style={{ padding: "12px 11px" }}>
-                            {getRegistrationUserId(registration)}
+                            {formatRegistrationUserId(
+                              getRegistrationUserId(registration),
+                            )}
                           </td>
                           <td style={{ padding: "12px 11px" }}>
                             {getRegistrationClubName(registration)}
