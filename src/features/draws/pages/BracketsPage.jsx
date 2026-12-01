@@ -349,16 +349,12 @@ export default function BracketsSchedule({ tournament }) {
                   const winnerSide = getWinnerSide(match);
                   const scores = getScores(match);
                   const status = String(
-                    match.status || match.matchStatus || "Scheduled",
+                    match.status || match.matchStatus || "Not scheduled",
                   ).replace(/[_-]+/g, " ");
                   const scheduledAt = formatMatchDate(
-                    match.scheduledAt ||
-                      match.matchDate ||
-                      match.startTime ||
-                      match.date,
+                    match.scheduledAt,
                   );
-                  const court =
-                    match.courtName || match.court?.name || match.court || "";
+                  const location = match.location || "";
 
                   return (
                     <article
@@ -384,7 +380,9 @@ export default function BracketsSchedule({ tournament }) {
                         }}
                       >
                         <span>Match {index + 1}</span>
-                        <span>{[court, scheduledAt, status].filter(Boolean).join(" · ")}</span>
+                        <span>
+                          {[scheduledAt, location, status].filter(Boolean).join(" · ")}
+                        </span>
                       </div>
                       {[1, 2].map((side) => (
                         <div

@@ -1,52 +1,154 @@
 # NYX Tournament Frontend
 
-React frontend for the NYX Tournament platform, built with Vite.
+The React frontend for the NYX Tournament platform. It provides public
+tournament browsing and player workflows alongside a role-protected admin
+dashboard.
 
-## Frontend location
+## Technology
 
-- Repository: `kyaw321312ka-del/NYX_Tournament_Frontend`
-- Match result dialog: `src/features/matches/pages/MatchesPage.jsx`
-- Tournament match schedule and public draw: `src/features/draws/pages/BracketsPage.jsx`
+- React 19
+- React Router 7
+- Vite 8
+- Material UI icons
+- ESLint
 
 ## Requirements
 
 - Node.js 24
 - npm
 
-## Local development
+## Configure and run locally
 
-Install dependencies and start the Vite development server:
+1. Install the locked dependencies:
 
-```sh
-npm ci
-npm run dev
+   ```sh
+   npm ci
+   ```
+
+2. Create a local `.env.local` file and set the backend API base URL:
+
+   ```env
+   VITE_API_BASE_URL=https://your-backend-host.example/api
+   ```
+
+   Replace the example host with the backend API base URL. Vite exposes this
+   variable to the frontend build, so do not put credentials or private keys
+   in it. Local environment files are ignored by Git.
+
+3. Start the development server:
+
+   ```sh
+   npm run dev
+   ```
+
+Vite prints the local URL when the server starts.
+
+## Available scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run lint` | Run ESLint across the project |
+| `npm run build` | Create the production build in `dist/` |
+| `npm run preview` | Preview an existing production build locally |
+
+## Application features
+
+### Public and player experience
+
+- Browse published tournaments, categories, schedules, and public leaderboards.
+- View tournament details, event categories, published draws, match results,
+  and bracket information.
+- On `/matches`, view each published match's round, participants, status,
+  completed game scores, and any admin-set date, time, and location. Matches
+  without a schedule are labeled accordingly.
+- Register and verify an account, sign in, and request a password reset.
+- Manage a player profile, identity documents, tournament enrollment, payment
+  submissions, and partner invitations.
+- Use the notification bell, unread badge, recent-notification dropdown, and
+  notification center.
+
+### Admin dashboard
+
+- Create, edit, publish, and manage tournaments and categories.
+- Review player enrollments and payment submissions.
+- Create and manage draws, assign bracket positions, schedule matches, and
+  enter match results.
+- Review player details, tournament rankings, payment settings, and
+  notifications.
+
+Player-only pages and operations are guarded separately from admin routes.
+Public tournament browsing does not grant player privileges.
+
+## Main routes
+
+| Area | Routes |
+| --- | --- |
+| Public | `/`, `/tournaments`, `/tournament-details/:id`, `/matches`, `/leaderboard` |
+| Account | `/register`, `/register/account`, `/register/verify`, `/login`, `/forgot-password` |
+| Player | `/profile`, `/enroll`, `/notifications` |
+| Admin | `/admin/tournament`, `/admin/enrollments`, `/admin/matches`, `/admin/players`, `/admin/ranking`, `/admin/settings`, `/admin/notifications` |
+
+## Project layout
+
+```text
+src/
+  app/                 Application entry, providers, and route definitions
+  core/api/            Shared API client and API asset URL helpers
+  features/
+    auth/              Authentication, account verification, password reset
+    tournaments/       Public browsing and admin tournament management
+    registrations/     Player enrollment and admin enrollment review
+    matches/           Public matches and admin draw/match management
+    draws/             Tournament detail match schedule and public draw
+    players/           Player profile, directory, and admin player details
+    rankings/          Public leaderboards and admin ranking tools
+    payments/          Payment settings and support APIs
+    notifications/     Bell, unread count, dropdown, and notification page
+    ageGroups/         Age-group API
+  layouts/             Public navigation and admin dashboard layout
+  assets/              Local images and other static assets
+public/                Static files copied into the production build
+.github/workflows/     GitHub Actions build and deployment workflow
 ```
 
-Set `VITE_API_BASE_URL` in the local environment to the backend API base URL.
-Do not commit environment files or credentials.
+### Useful implementation locations
 
-## Checks
+- Admin match result dialog and score validation:
+  `src/features/matches/pages/MatchesPage.jsx`
+- Public match browsing and bracket view:
+  `src/features/matches/pages/PublicMatchesPage.jsx`
+- Match schedule shown on tournament details:
+  `src/features/draws/pages/BracketsPage.jsx`
+- Public tournament detail tabs:
+  `src/features/tournaments/pages/PublicTournamentDetailsPage.jsx`
+- Notification API and UI:
+  `src/features/notifications/`
 
-```sh
-npm run lint
-npm run build
-```
+The admin result dialog uses the selected draw's
+`configuration.scoringRules` for points-to-win, winning margin, maximum
+points, and games-to-win. Client-side validation follows those rules before
+sending match results.
 
-## Match scoring
+The public `/matches` page loads the selected category's published draw from
+the public draw API and displays match results and manual schedule details.
+The bracket view reuses this draw data.
 
-The admin match result dialog is implemented in
-`src/features/matches/pages/MatchesPage.jsx`. Match scoring rules are configured
-per tournament category by the backend and included in the published draw
-configuration. The dialog and its client-side validation should use the
-selected category's draw scoring rules rather than assuming a fixed scoring
-format.
+## Deployment
 
-## Notifications
+`.github/workflows/deploy.yml` builds and deploys when code is pushed to
+`main`; it can also be started manually from GitHub Actions. The workflow
+installs Node.js 24, runs `npm ci` and `npm run build`, then transfers `dist/`
+to the configured Namecheap server over SSH.
 
-Authenticated players and administrators can access notifications from the
-dashboard header. The notification bell shows the unread count and a dropdown
-with the latest five notifications. The dedicated notification page supports
-All and Unread filters, pagination, mark-read actions, and deletion. Opening a
-notification marks it as read and navigates to the related tournament,
-payment/registration history, or match area when that destination is supported
-for the signed-in role.
+Configure these repository secrets in GitHub Actions before deploying:
+
+- `NAMECHEAP_SSH_KEY`
+- `NAMECHEAP_KNOWN_HOSTS`
+- `NAMECHEAP_HOST`
+- `NAMECHEAP_USER`
+- `NAMECHEAP_DEPLOY_PATH`
+- `NAMECHEAP_PORT` (optional; defaults to SSH port 22)
+
+The transfer excludes `.htaccess` and does not use `rsync --delete`, preserving
+the existing `.htaccess` and unrelated hosting files.

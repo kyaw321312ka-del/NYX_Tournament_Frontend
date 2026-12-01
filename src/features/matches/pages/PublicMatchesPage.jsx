@@ -13,7 +13,7 @@ const PUBLIC_BRACKET_COLUMN_WIDTH = 250;
 const PUBLIC_BRACKET_COLUMN_GAP = 32;
 const PUBLIC_BRACKET_TRACK_WIDTH =
   PUBLIC_BRACKET_COLUMN_WIDTH + PUBLIC_BRACKET_COLUMN_GAP;
-const PUBLIC_BRACKET_MATCH_HEIGHT = 108;
+const PUBLIC_BRACKET_MATCH_HEIGHT = 128;
 const PUBLIC_BRACKET_BASE_GAP = 12;
 const PUBLIC_BRACKET_BASE_PITCH =
   PUBLIC_BRACKET_MATCH_HEIGHT + PUBLIC_BRACKET_BASE_GAP;
@@ -419,6 +419,19 @@ function getPublicMatchScores(match) {
     .filter(Boolean);
 }
 
+function formatPublicMatchDateTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function getPublicRoundName(round, index) {
   return (
     round?.name ||
@@ -444,39 +457,16 @@ function getPublicBracketRoundPadding(roundIndex) {
   );
 }
 
-function BracketModal({ onClose, tournamentName, category }) {
-  const [draw, setDraw] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+function BracketModal({
+  onClose,
+  tournamentName,
+  category,
+  draw,
+  loading,
+  loadError,
+}) {
   const [selectedRound, setSelectedRound] = useState("All");
   const [bracketZoom, setBracketZoom] = useState(1);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadDraw() {
-      setLoading(true);
-      setLoadError("");
-      setDraw(null);
-      try {
-        const result = await getPublicCategoryDraw(category.id);
-        if (!cancelled) setDraw(result);
-      } catch (error) {
-        if (!cancelled) {
-          setLoadError(
-            error instanceof Error ? error.message : "Unable to load the draw.",
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    loadDraw();
-    return () => {
-      cancelled = true;
-    };
-  }, [category.id]);
 
   const rounds = Array.isArray(draw?.rounds) ? draw.rounds : [];
   const roundEntries = rounds
@@ -800,8 +790,11 @@ function BracketModal({ onClose, tournamentName, category }) {
                         const winnerSide = getPublicMatchWinnerSide(match);
                         const scores = getPublicMatchScores(match);
                         const status = String(
-                          match.status || match.matchStatus || "Scheduled",
+                          match.status || match.matchStatus || "Not scheduled",
                         ).replace(/[_-]+/g, " ");
+                        const scheduledAt = formatPublicMatchDateTime(
+                          match.scheduledAt,
+                        );
                         const matchId =
                           match.id ??
                           match.matchId ??
@@ -886,6 +879,26 @@ function BracketModal({ onClose, tournamentName, category }) {
                                 {scores.join(" · ")}
                               </div>
                             )}
+                            {scheduledAt && (
+                              <div
+                                title={[scheduledAt, match.location]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                                style={{
+                                  height: "13px",
+                                  overflow: "hidden",
+                                  marginTop: "3px",
+                                  color: "#334155",
+                                  fontSize: "8px",
+                                  whiteSpace: "nowrap",
+                                  textOverflow: "ellipsis",
+                                }}
+                              >
+                                {[scheduledAt, match.location]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </div>
+                            )}
                           </article>
                         );
                       })}
@@ -907,6 +920,9 @@ export default function WebMatches() {
   const [availableTournaments, setAvailableTournaments] = useState([]);
   const [tournamentLoadError, setTournamentLoadError] = useState("");
   const [loadingTournaments, setLoadingTournaments] = useState(true);
+  const [publishedDraw, setPublishedDraw] = useState(null);
+  const [drawLoading, setDrawLoading] = useState(false);
+  const [drawLoadError, setDrawLoadError] = useState("");
   const [showBracket, setShowBracket] = useState(false);
   const [showTourneyDropdown, setShowTourneyDropdown] = useState(false);
   const [notice, setNotice] = useState("");
@@ -965,6 +981,40 @@ export default function WebMatches() {
   }, []);
 
   useEffect(() => {
+    const categoryId = selectedCategory?.id;
+    let cancelled = false;
+
+    if (categoryId == null) {
+      return undefined;
+    }
+
+    async function loadPublishedDraw() {
+      setDrawLoading(true);
+      setDrawLoadError("");
+      setPublishedDraw(null);
+      try {
+        const result = await getPublicCategoryDraw(categoryId);
+        if (!cancelled) setPublishedDraw(result);
+      } catch (error) {
+        if (!cancelled) {
+          setDrawLoadError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load public match results and schedules.",
+          );
+        }
+      } finally {
+        if (!cancelled) setDrawLoading(false);
+      }
+    }
+
+    loadPublishedDraw();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory?.id]);
+
+  useEffect(() => {
     function handleClickOutside(event) {
       if (
         tourneyDropdownRef.current &&
@@ -990,6 +1040,16 @@ export default function WebMatches() {
   const selectedTournamentName = selectedTournament?.title || "";
   const currentData =
     tournamentDatabase[selectedTournamentName] || EMPTY_TOURNAMENT_DATA;
+  const publicMatchRows = (publishedDraw?.rounds || []).flatMap(
+    (round, roundIndex) =>
+      (Array.isArray(round.matches) ? round.matches : [])
+        .filter((match) => !["BYE", "EMPTY"].includes(String(match.status).toUpperCase()))
+        .map((match, matchIndex) => ({
+          match,
+          matchIndex,
+          roundName: getPublicRoundName(round, roundIndex),
+        })),
+  );
 
   return (
     <>
@@ -1961,6 +2021,130 @@ export default function WebMatches() {
               </p>
             </div>
           </section>
+
+          <section
+            aria-labelledby="public-match-schedule-heading"
+            style={{
+              marginTop: "16px",
+              padding: "18px",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              background: "#ffffff",
+              boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
+            }}
+          >
+            <div style={{ marginBottom: "14px" }}>
+              <h2
+                id="public-match-schedule-heading"
+                style={{ margin: "0 0 4px", fontSize: "18px" }}
+              >
+                Match results and schedules
+              </h2>
+              <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
+                {selectedCategory
+                  ? `${getCategoryName(selectedCategory)} · ${selectedTournamentName}`
+                  : "Select a tournament category to view its matches."}
+              </p>
+            </div>
+
+            {drawLoading ? (
+              <p role="status" style={{ color: "#64748b", fontSize: "13px" }}>
+                Loading match results and schedules…
+              </p>
+            ) : drawLoadError ? (
+              <p role="alert" style={{ color: "#b91c1c", fontSize: "13px" }}>
+                Unable to load match results and schedules: {drawLoadError}
+              </p>
+            ) : publicMatchRows.length === 0 ? (
+              <p role="status" style={{ color: "#64748b", fontSize: "13px" }}>
+                No published matches are available for this category yet.
+              </p>
+            ) : (
+              <div style={{ display: "grid", gap: "10px" }}>
+                {publicMatchRows.map(({ match, matchIndex, roundName }) => {
+                  const winnerSide = getPublicMatchWinnerSide(match);
+                  const scores = getPublicMatchScores(match);
+                  const scheduledAt = formatPublicMatchDateTime(
+                    match.scheduledAt,
+                  );
+                  const matchId = match.id ?? match.matchId ?? matchIndex;
+                  return (
+                    <article
+                      key={matchId}
+                      style={{
+                        padding: "12px",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "9px",
+                        background: "#f8fafc",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          gap: "6px",
+                          marginBottom: "9px",
+                          color: "#64748b",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        <span>
+                          Match #{match.matchNumber ?? match.id ?? matchIndex + 1}
+                          {" · "}
+                          {roundName}
+                        </span>
+                        <span>
+                          {String(match.status || "PENDING").replace(/[_-]+/g, " ")}
+                        </span>
+                      </div>
+                      {[1, 2].map((side) => (
+                        <div
+                          key={side}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: "10px",
+                            padding: "6px 8px",
+                            marginTop: side === 2 ? "4px" : 0,
+                            borderRadius: "6px",
+                            background: winnerSide === side ? "#dcfce7" : "#ffffff",
+                            color: winnerSide === side ? "#166534" : "#334155",
+                            fontSize: "13px",
+                            fontWeight: winnerSide === side ? 800 : 600,
+                          }}
+                        >
+                          <span>{getPublicMatchParticipant(match, side)}</span>
+                          {winnerSide === side && <span>Winner</span>}
+                        </div>
+                      ))}
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          gap: "6px 14px",
+                          marginTop: "9px",
+                          color: "#475569",
+                          fontSize: "12px",
+                        }}
+                      >
+                        <span>
+                          Result: {scores.length ? scores.join(" · ") : "Not played"}
+                        </span>
+                        <span>
+                          {scheduledAt
+                            ? `${scheduledAt}${match.location ? ` · ${match.location}` : ""}`
+                            : "Schedule not announced"}
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
         {notice && (
@@ -1975,6 +2159,9 @@ export default function WebMatches() {
             onClose={() => setShowBracket(false)}
             tournamentName={selectedTournamentName}
             category={selectedCategory}
+            draw={publishedDraw}
+            loading={drawLoading}
+            loadError={drawLoadError}
           />
         )}
       </main>

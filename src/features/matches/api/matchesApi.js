@@ -152,6 +152,37 @@ export async function updateMatchResult(drawId, matchId, games) {
   return response.data;
 }
 
+export async function saveMatchSchedule(drawId, matchId, schedule, reschedule = false) {
+  const response = await apiRequest(
+    `/admin/draws/${encodeURIComponent(drawId)}/matches/${encodeURIComponent(matchId)}/schedule`,
+    {
+      method: reschedule ? "PUT" : "POST",
+      body: JSON.stringify(schedule),
+    },
+  );
+  ensureSuccess(
+    response,
+    reschedule
+      ? "The server did not save the new match schedule."
+      : "The server did not schedule the match.",
+  );
+  return response.data;
+}
+
+export async function getMatchScheduleHistory(drawId, matchId) {
+  const response = await apiRequest(
+    `/admin/draws/${encodeURIComponent(drawId)}/matches/${encodeURIComponent(matchId)}/schedule-history`,
+  );
+  const history = getSuccessfulData(
+    response,
+    "Unable to load match schedule history.",
+  );
+  if (!Array.isArray(history)) {
+    throw new Error("The server returned an invalid match schedule history.");
+  }
+  return history;
+}
+
 export async function finalizeCategoryDraw(drawId) {
   const response = await apiRequest(
     `/admin/draws/${encodeURIComponent(drawId)}/finalize-results`,
