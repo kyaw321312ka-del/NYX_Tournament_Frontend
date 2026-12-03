@@ -71,7 +71,9 @@ Vite prints the local URL when the server starts.
 ### Admin dashboard
 
 - Create, edit, publish, and manage tournaments and categories.
-- Review player enrollments and payment submissions.
+- On `/admin/enrollments`, browse registrations by pending, confirmed,
+  rejected, cancelled, or waitlisted status, and browse payments by submitted,
+  paid, or rejected status.
 - Create and manage draws, assign bracket positions, schedule matches, and
   enter match results.
 - Review player details, tournament rankings, payment settings, and

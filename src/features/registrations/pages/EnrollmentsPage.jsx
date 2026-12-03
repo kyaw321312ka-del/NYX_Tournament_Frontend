@@ -7,27 +7,29 @@ import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { apiAssetRequest } from "../../../core/api/apiClient";
 import {
-  getPendingPayments,
+  getAdminPayments,
   rejectPayment,
   verifyPayment,
 } from "../../payments/api/paymentApi";
+import { getAdminRegistrations } from "../api/registrationApi";
 
 const PAGE_SIZE = 20;
 
-function mapPaymentStatusToTab(status) {
-  switch (String(status || "").toLowerCase()) {
-    case "submitted":
-    case "pending":
-      return "Pending";
-    case "paid":
-    case "approved":
-      return "Approved";
-    case "rejected":
-      return "Rejected";
-    default:
-      return "Pending";
-  }
-}
+const REGISTRATION_STATUS_TABS = [
+  { value: "all", label: "All" },
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "rejected", label: "Rejected" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "waitlisted", label: "Waitlisted" },
+];
+
+const PAYMENT_STATUS_TABS = [
+  { value: "all", label: "All" },
+  { value: "submitted", label: "Submitted" },
+  { value: "paid", label: "Paid" },
+  { value: "rejected", label: "Rejected" },
+];
 
 function formatPaymentDate(date) {
   if (!date) return "Date not set";
@@ -49,7 +51,7 @@ function formatPaymentAmount(amount, currency) {
   return `${formattedAmount} ${currency || ""}`.trim();
 }
 
-function mapPendingPayment(payment) {
+function mapAdminPayment(payment) {
   const registration = payment.registration || {};
   const category = registration.category || {};
   const members = Array.isArray(registration.members)
@@ -58,6 +60,7 @@ function mapPendingPayment(payment) {
 
   return {
     id: payment.id,
+    recordType: "payment",
     playerName:
       members.join(" & ") || registration.creator?.name || "Unknown player",
     tournamentName: category.tournament?.title || "Unknown tournament",
@@ -71,8 +74,26 @@ function mapPendingPayment(payment) {
   };
 }
 
+function mapAdminRegistration(registration) {
+  const category = registration.category || {};
+  const members = Array.isArray(registration.members)
+    ? registration.members.map((member) => member?.user?.name).filter(Boolean)
+    : [];
+  return {
+    id: registration.id,
+    recordType: "registration",
+    playerName:
+      members.join(" & ") || registration.creator?.name || "Unknown player",
+    tournamentName: category.tournament?.title || "Unknown tournament",
+    format: category.categoryName || category.categoryCode || "Unknown category",
+    date: formatPaymentDate(registration.registeredAt),
+    status: registration.status?.name || "unknown",
+  };
+}
+
 export default function EnrollmentsPage() {
-  const [activeTab, setActiveTab] = useState("Pending");
+  const [activeRecordType, setActiveRecordType] = useState("registrations");
+  const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [formatFilter, setFormatFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
@@ -83,7 +104,7 @@ export default function EnrollmentsPage() {
     total: 0,
     pageCount: 1,
   });
-  const [isLoadingPayments, setIsLoadingPayments] = useState(true);
+  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [updatingPaymentId, setUpdatingPaymentId] = useState(null);
@@ -110,36 +131,48 @@ export default function EnrollmentsPage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadPendingPayments() {
-      setIsLoadingPayments(true);
+    async function loadEnrollments() {
+      setIsLoadingRecords(true);
       setLoadError("");
       try {
-        const result = await getPendingPayments({
-          page: currentPage,
-          pageSize: PAGE_SIZE,
-        });
+        const result =
+          activeRecordType === "registrations"
+            ? await getAdminRegistrations({
+                page: currentPage,
+                pageSize: PAGE_SIZE,
+                status: activeTab,
+              })
+            : await getAdminPayments({
+                page: currentPage,
+                pageSize: PAGE_SIZE,
+                status: activeTab,
+              });
         if (cancelled) return;
-        setEnrollments(result.payments.map(mapPendingPayment));
+        setEnrollments(
+          activeRecordType === "registrations"
+            ? result.registrations.map(mapAdminRegistration)
+            : result.payments.map(mapAdminPayment),
+        );
         setPagination(result.pagination);
       } catch (error) {
         if (!cancelled) {
           setLoadError(
             error instanceof Error
               ? error.message
-              : "Unable to load pending payments.",
+              : "Unable to load enrollment records.",
           );
           setEnrollments([]);
         }
       } finally {
-        if (!cancelled) setIsLoadingPayments(false);
+        if (!cancelled) setIsLoadingRecords(false);
       }
     }
 
-    loadPendingPayments();
+    loadEnrollments();
     return () => {
       cancelled = true;
     };
-  }, [currentPage]);
+  }, [activeRecordType, activeTab, currentPage]);
 
   useEffect(() => {
     if (!selectedProofPayment) return undefined;
@@ -192,20 +225,24 @@ export default function EnrollmentsPage() {
     try {
       const updatedPayment = await verifyPayment(id);
       setEnrollments((current) =>
-        current.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                status: updatedPayment.status,
-                reason: updatedPayment.rejectionReason || "",
-              }
-            : item,
-        ),
+        activeTab === "submitted"
+          ? current.filter((item) => item.id !== id)
+          : current.map((item) =>
+              item.id === id
+                ? {
+                    ...item,
+                    status: updatedPayment.status,
+                    reason: updatedPayment.rejectionReason || "",
+                  }
+                : item,
+            ),
       );
-      setPagination((current) => ({
-        ...current,
-        total: Math.max(Number(current.total) - 1, 0),
-      }));
+      if (activeTab === "submitted") {
+        setPagination((current) => ({
+          ...current,
+          total: Math.max(Number(current.total) - 1, 0),
+        }));
+      }
     } catch (error) {
       setActionError(
         error instanceof Error
@@ -240,20 +277,24 @@ export default function EnrollmentsPage() {
         rejectReason,
       );
       setEnrollments((current) =>
-        current.map((item) =>
-          item.id === selectedEnrollmentId
-            ? {
-                ...item,
-                status: updatedPayment.status,
-                reason: updatedPayment.rejectionReason || rejectReason.trim(),
-              }
-            : item,
-        ),
+        activeTab === "submitted"
+          ? current.filter((item) => item.id !== selectedEnrollmentId)
+          : current.map((item) =>
+              item.id === selectedEnrollmentId
+                ? {
+                    ...item,
+                    status: updatedPayment.status,
+                    reason: updatedPayment.rejectionReason || rejectReason.trim(),
+                  }
+                : item,
+            ),
       );
-      setPagination((current) => ({
-        ...current,
-        total: Math.max(Number(current.total) - 1, 0),
-      }));
+      if (activeTab === "submitted") {
+        setPagination((current) => ({
+          ...current,
+          total: Math.max(Number(current.total) - 1, 0),
+        }));
+      }
       setShowRejectModal(false);
       setSelectedEnrollmentId(null);
       setRejectReason("");
@@ -291,20 +332,20 @@ export default function EnrollmentsPage() {
     ),
   ];
   const filteredData = enrollments.filter((item) => {
-    const matchesTab = mapPaymentStatusToTab(item.status) === activeTab;
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const matchesSearch =
       item.playerName.toLowerCase().includes(normalizedQuery) ||
       item.tournamentName.toLowerCase().includes(normalizedQuery);
     const matchesFormat =
       formatFilter === "All" || item.format === formatFilter;
-    return matchesTab && matchesSearch && matchesFormat;
+    return matchesSearch && matchesFormat;
   });
-  const currentRows = isLoadingPayments ? [] : filteredData;
-  const totalPages =
-    activeTab === "Pending"
-      ? Math.max(Number(pagination.pageCount) || 1, 1)
-      : 1;
+  const currentRows = isLoadingRecords ? [] : filteredData;
+  const totalPages = Math.max(Number(pagination.pageCount) || 1, 1);
+  const statusTabs =
+    activeRecordType === "registrations"
+      ? REGISTRATION_STATUS_TABS
+      : PAYMENT_STATUS_TABS;
   const indexOfFirstRow = (currentPage - 1) * rowsPerPage;
   const indexOfLastRow = indexOfFirstRow + currentRows.length;
   const emptyRowsCount =
@@ -330,7 +371,7 @@ export default function EnrollmentsPage() {
         fontFamily: "sans-serif",
       }}
     >
-      {/* Filter Tabs & Format Filter & Search & Export Bar */}
+      {/* Record type, status, format, search, and export filters */}
       <div
         style={{
           display: "flex",
@@ -341,61 +382,89 @@ export default function EnrollmentsPage() {
           gap: "12px",
         }}
       >
-        {/* Category Tabs */}
         <div
           style={{
             display: "flex",
+            flexDirection: "column",
             gap: "8px",
-            backgroundColor: "#e2e8f0",
-            padding: "4px",
-            borderRadius: "8px",
           }}
         >
-          {["Pending", "Approved", "Rejected"].map((tab) => {
-            const isActive = activeTab === tab;
-            const count =
-              tab === "Pending"
-                ? pagination.total
-                : enrollments.filter(
-                    (item) => mapPaymentStatusToTab(item.status) === tab,
-                  ).length;
-            return (
+          <div
+            role="tablist"
+            aria-label="Enrollment record type"
+            style={{ display: "flex", gap: "6px" }}
+          >
+            {[
+              { value: "registrations", label: "Registrations" },
+              { value: "payments", label: "Payments" },
+            ].map((type) => (
               <button
-                key={tab}
+                key={type.value}
+                type="button"
+                role="tab"
+                aria-selected={activeRecordType === type.value}
                 onClick={() => {
-                  setActiveTab(tab);
+                  setActiveRecordType(type.value);
+                  setActiveTab("all");
                   setCurrentPage(1);
                 }}
                 style={{
-                  padding: "8px 16px",
-                  backgroundColor: isActive ? "#ffffff" : "transparent",
-                  color: isActive ? "#0f172a" : "#64748b",
+                  padding: "8px 12px",
+                  backgroundColor:
+                    activeRecordType === type.value ? "#0f172a" : "#e2e8f0",
+                  color: activeRecordType === type.value ? "#fff" : "#475569",
                   border: "none",
-                  borderRadius: "6px",
+                  borderRadius: "7px",
                   fontSize: "12px",
-                  fontWeight: isActive ? "bold" : "600",
+                  fontWeight: 700,
                   cursor: "pointer",
-                  boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
                 }}
               >
-                {tab}
-                <span
+                {type.label}
+              </button>
+            ))}
+          </div>
+          <div
+            role="tablist"
+            aria-label={`${activeRecordType} status`}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "6px",
+              backgroundColor: "#e2e8f0",
+              padding: "4px",
+              borderRadius: "8px",
+            }}
+          >
+            {statusTabs.map((tab) => {
+              const isActive = activeTab === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setActiveTab(tab.value);
+                    setCurrentPage(1);
+                  }}
                   style={{
-                    fontSize: "10px",
-                    backgroundColor: isActive ? "#0f172a" : "#cbd5e1",
-                    color: "#fff",
-                    padding: "2px 6px",
-                    borderRadius: "999px",
+                    padding: "8px 12px",
+                    backgroundColor: isActive ? "#ffffff" : "transparent",
+                    color: isActive ? "#0f172a" : "#64748b",
+                    border: "none",
+                    borderRadius: "6px",
+                    fontSize: "12px",
+                    fontWeight: isActive ? "bold" : "600",
+                    cursor: "pointer",
+                    boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
                   }}
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Play Format Filter & Search & Export */}
@@ -506,23 +575,6 @@ export default function EnrollmentsPage() {
           {actionError}
         </div>
       )}
-      {activeTab !== "Pending" && (
-        <div
-          role="status"
-          style={{
-            marginBottom: "16px",
-            padding: "10px 14px",
-            color: "#475569",
-            backgroundColor: "#f1f5f9",
-            borderRadius: "8px",
-            fontSize: "12px",
-          }}
-        >
-          Showing decisions made in this session. The pending-payments API does
-          not provide historical approved or rejected payments.
-        </div>
-      )}
-
       {/* Enrollments Table Card */}
       <div
         style={{
@@ -556,10 +608,20 @@ export default function EnrollmentsPage() {
               <th style={{ padding: "14px 16px" }}>Player Name</th>
               <th style={{ padding: "14px 16px" }}>Tournament Name</th>
               <th style={{ padding: "14px 16px" }}>Play Format</th>
-              <th style={{ padding: "14px 16px" }}>Payment Amount</th>
-              <th style={{ padding: "14px 16px" }}>Submission Date</th>
-              <th style={{ padding: "14px 16px" }}>Payment Method</th>
-              <th style={{ padding: "14px 16px" }}>Payment Proof</th>
+              {activeRecordType === "registrations" ? (
+                <>
+                  <th style={{ padding: "14px 16px" }}>Registered Date</th>
+                  <th style={{ padding: "14px 16px" }}>Registration Status</th>
+                </>
+              ) : (
+                <>
+                  <th style={{ padding: "14px 16px" }}>Payment Amount</th>
+                  <th style={{ padding: "14px 16px" }}>Submission Date</th>
+                  <th style={{ padding: "14px 16px" }}>Payment Method</th>
+                  <th style={{ padding: "14px 16px" }}>Payment Proof</th>
+                  <th style={{ padding: "14px 16px" }}>Payment Status</th>
+                </>
+              )}
               <th style={{ padding: "14px 16px", textAlign: "center" }}>
                 Action
               </th>
@@ -589,140 +651,187 @@ export default function EnrollmentsPage() {
                   </td>
                   <td style={{ padding: "14px 16px" }}>{row.tournamentName}</td>
                   <td style={{ padding: "14px 16px" }}>{row.format}</td>
-                  <td
-                    style={{
-                      padding: "14px 16px",
-                      fontWeight: "bold",
-                      color: "#16a34a",
-                    }}
-                  >
-                    {row.amount}
-                  </td>
-                  <td style={{ padding: "14px 16px", color: "#64748b" }}>
-                    {row.date}
-                  </td>
-                  <td style={{ padding: "14px 16px" }}>
-                    <span
-                      style={{
-                        backgroundColor: "#f1f5f9",
-                        padding: "3px 8px",
-                        borderRadius: "4px",
-                        fontSize: "11px",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {row.method}
-                    </span>
-                  </td>
-                  <td style={{ padding: "14px 16px" }}>
-                    <button
-                      type="button"
-                      onClick={() => openPaymentProof(row)}
-                      disabled={!row.proofImageUrl}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        padding: "6px 9px",
-                        backgroundColor: row.proofImageUrl ? "#eff6ff" : "#f1f5f9",
-                        color: row.proofImageUrl ? "#1d4ed8" : "#94a3b8",
-                        border: "1px solid #bfdbfe",
-                        borderRadius: "6px",
-                        cursor: row.proofImageUrl ? "pointer" : "not-allowed",
-                        fontSize: "11px",
-                      }}
-                    >
-                      <VisibilityOutlinedIcon style={{ fontSize: "14px" }} />
-                      {row.proofImageUrl ? "View proof" : "No proof"}
-                    </button>
-                  </td>
-                  <td style={{ padding: "14px 16px", textAlign: "center" }}>
-                    {activeTab === "Pending" && (
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "6px",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <button
-                          onClick={() => handleApprove(row.id)}
-                          disabled={updatingPaymentId === row.id}
+                  {activeRecordType === "registrations" ? (
+                    <>
+                      <td style={{ padding: "14px 16px", color: "#64748b" }}>
+                        {row.date}
+                      </td>
+                      <td style={{ padding: "14px 16px" }}>
+                        <span
                           style={{
-                            backgroundColor: "#16a34a",
-                            color: "#fff",
-                            border: "none",
-                            padding: "6px 12px",
-                            borderRadius: "6px",
+                            display: "inline-block",
+                            padding: "4px 9px",
+                            borderRadius: "999px",
+                            backgroundColor:
+                              row.status === "confirmed"
+                                ? "#dcfce7"
+                                : row.status === "rejected" ||
+                                    row.status === "cancelled"
+                                  ? "#fee2e2"
+                                  : "#f1f5f9",
+                            color:
+                              row.status === "confirmed"
+                                ? "#166534"
+                                : row.status === "rejected" ||
+                                    row.status === "cancelled"
+                                  ? "#b91c1c"
+                                  : "#475569",
                             fontSize: "11px",
-                            fontWeight: "bold",
-                            cursor: updatingPaymentId === row.id ? "wait" : "pointer",
+                            fontWeight: 700,
+                            textTransform: "capitalize",
                           }}
                         >
-                          {updatingPaymentId === row.id ? "Saving..." : "Approve"}
-                        </button>
-                        <button
-                          onClick={() => openRejectModal(row.id)}
-                          disabled={updatingPaymentId === row.id}
-                          style={{
-                            backgroundColor: "#dc2626",
-                            color: "#fff",
-                            border: "none",
-                            padding: "6px 12px",
-                            borderRadius: "6px",
-                            fontSize: "11px",
-                            fontWeight: "bold",
-                            cursor: updatingPaymentId === row.id ? "wait" : "pointer",
-                          }}
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    )}
-
-                    {activeTab === "Approved" && (
-                      <span
+                          {row.status}
+                        </span>
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td
                         style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
+                          padding: "14px 16px",
+                          fontWeight: "bold",
                           color: "#16a34a",
-                          fontWeight: "bold",
-                          backgroundColor: "#f0fdf4",
-                          padding: "4px 10px",
-                          borderRadius: "6px",
                         }}
                       >
-                        <CheckCircleOutlineOutlinedIcon
-                          style={{ fontSize: "14px" }}
-                        />{" "}
-                        Approved
-                      </span>
-                    )}
-
-                    {activeTab === "Rejected" && (
-                      <button
-                        onClick={() => {
-                          setCurrentReason(row.reason);
-                          setShowReasonModal(true);
-                        }}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          backgroundColor: "#fef2f2",
-                          color: "#dc2626",
-                          border: "1px solid #fecaca",
-                          padding: "6px 12px",
-                          borderRadius: "6px",
-                          fontSize: "11px",
-                          fontWeight: "bold",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <VisibilityOutlinedIcon style={{ fontSize: "14px" }} />{" "}
-                        View Reason
-                      </button>
+                        {row.amount}
+                      </td>
+                      <td style={{ padding: "14px 16px", color: "#64748b" }}>
+                        {row.date}
+                      </td>
+                      <td style={{ padding: "14px 16px" }}>
+                        <span
+                          style={{
+                            backgroundColor: "#f1f5f9",
+                            padding: "3px 8px",
+                            borderRadius: "4px",
+                            fontSize: "11px",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          {row.method}
+                        </span>
+                      </td>
+                      <td style={{ padding: "14px 16px" }}>
+                        <button
+                          type="button"
+                          onClick={() => openPaymentProof(row)}
+                          disabled={!row.proofImageUrl}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            padding: "6px 9px",
+                            backgroundColor: row.proofImageUrl ? "#eff6ff" : "#f1f5f9",
+                            color: row.proofImageUrl ? "#1d4ed8" : "#94a3b8",
+                            border: "1px solid #bfdbfe",
+                            borderRadius: "6px",
+                            cursor: row.proofImageUrl ? "pointer" : "not-allowed",
+                            fontSize: "11px",
+                          }}
+                        >
+                          <VisibilityOutlinedIcon style={{ fontSize: "14px" }} />
+                          {row.proofImageUrl ? "View proof" : "No proof"}
+                        </button>
+                      </td>
+                      <td style={{ padding: "14px 16px", textTransform: "capitalize" }}>
+                        {row.status}
+                      </td>
+                    </>
+                  )}
+                  <td style={{ padding: "14px 16px", textAlign: "center" }}>
+                    {activeRecordType === "registrations" ? (
+                      "—"
+                    ) : (
+                      <>
+                        {row.status === "submitted" && (
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "6px",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <button
+                              onClick={() => handleApprove(row.id)}
+                              disabled={updatingPaymentId === row.id}
+                              style={{
+                                backgroundColor: "#16a34a",
+                                color: "#fff",
+                                border: "none",
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                fontSize: "11px",
+                                fontWeight: "bold",
+                                cursor:
+                                  updatingPaymentId === row.id ? "wait" : "pointer",
+                              }}
+                            >
+                              {updatingPaymentId === row.id ? "Saving..." : "Approve"}
+                            </button>
+                            <button
+                              onClick={() => openRejectModal(row.id)}
+                              disabled={updatingPaymentId === row.id}
+                              style={{
+                                backgroundColor: "#dc2626",
+                                color: "#fff",
+                                border: "none",
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                fontSize: "11px",
+                                fontWeight: "bold",
+                                cursor:
+                                  updatingPaymentId === row.id ? "wait" : "pointer",
+                              }}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                        {row.status === "paid" && (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              color: "#16a34a",
+                              fontWeight: "bold",
+                              backgroundColor: "#f0fdf4",
+                              padding: "4px 10px",
+                              borderRadius: "6px",
+                            }}
+                          >
+                            <CheckCircleOutlineOutlinedIcon
+                              style={{ fontSize: "14px" }}
+                            />{" "}
+                            Paid
+                          </span>
+                        )}
+                        {row.status === "rejected" && (
+                          <button
+                            onClick={() => {
+                              setCurrentReason(row.reason);
+                              setShowReasonModal(true);
+                            }}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              backgroundColor: "#fef2f2",
+                              color: "#dc2626",
+                              border: "1px solid #fecaca",
+                              padding: "6px 12px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: "bold",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <VisibilityOutlinedIcon style={{ fontSize: "14px" }} />{" "}
+                            View Reason
+                          </button>
+                        )}
+                      </>
                     )}
                   </td>
                 </tr>
@@ -730,18 +839,18 @@ export default function EnrollmentsPage() {
             ) : (
               <tr>
                 <td
-                  colSpan="9"
+                  colSpan={activeRecordType === "registrations" ? 6 : 10}
                   style={{
                     padding: "40px",
                     textAlign: "center",
                     color: "#64748b",
                   }}
                 >
-                  {isLoadingPayments
-                    ? "Loading payments..."
+                  {isLoadingRecords
+                    ? "Loading records..."
                     : loadError
                       ? loadError
-                      : "No payments found matching your filter criteria."}
+                      : `No ${activeRecordType} found matching your filter criteria.`}
                 </td>
               </tr>
             )}
@@ -753,7 +862,7 @@ export default function EnrollmentsPage() {
                 style={{ borderBottom: "1px solid #f1f5f9", height: "47px" }}
               >
                 <td
-                  colSpan="9"
+                  colSpan={activeRecordType === "registrations" ? 6 : 10}
                   style={{ padding: "14px 16px", color: "transparent" }}
                 >
                   -
@@ -777,7 +886,7 @@ export default function EnrollmentsPage() {
           <div style={{ fontSize: "12px", color: "#64748b" }}>
             Showing {currentRows.length > 0 ? indexOfFirstRow + 1 : 0} to{" "}
             {currentRows.length > 0 ? indexOfLastRow : 0} of{" "}
-            {activeTab === "Pending" ? pagination.total : filteredData.length}{" "}
+            {pagination.total}{" "}
             entries
           </div>
           <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>

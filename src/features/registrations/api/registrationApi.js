@@ -192,6 +192,41 @@ export async function getMyRegistrations({ page = 1, pageSize = 20 } = {}) {
   return response.data;
 }
 
+export async function getAdminRegistrations({
+  page = 1,
+  pageSize = 20,
+  status = "all",
+} = {}) {
+  if (
+    !["all", "pending", "confirmed", "rejected", "cancelled", "waitlisted"].includes(
+      status,
+    )
+  ) {
+    throw new Error("Unsupported registration status filter.");
+  }
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+    status,
+  });
+  const response = await apiRequest(`/admin/registrations?${query}`);
+  if (response?.success !== true || !Array.isArray(response.data)) {
+    throw new Error(
+      getErrorMessage(response, "The server returned an invalid registration list."),
+    );
+  }
+
+  return {
+    registrations: response.data,
+    pagination: response.pagination || {
+      page,
+      pageSize,
+      total: response.data.length,
+      pageCount: 1,
+    },
+  };
+}
+
 export async function getMyPayments({ page = 1, pageSize = 20 } = {}) {
   const query = new URLSearchParams({
     page: String(page),

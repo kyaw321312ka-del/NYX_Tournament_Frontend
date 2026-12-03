@@ -52,6 +52,42 @@ export async function getPendingPayments({ page = 1, pageSize = 20 } = {}) {
   };
 }
 
+export async function getAdminPayments({
+  page = 1,
+  pageSize = 20,
+  status = "all",
+} = {}) {
+  if (!["all", "submitted", "paid", "rejected"].includes(status)) {
+    throw new Error("Unsupported payment status filter.");
+  }
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+    status,
+  });
+  const response = await apiRequest(`/admin/payments?${query}`);
+  if (
+    response?.success !== true ||
+    !Array.isArray(response.data) ||
+    response.data.some((payment) => !payment || payment.id == null)
+  ) {
+    throw new Error(
+      (typeof response?.message === "string" && response.message) ||
+        "The server returned an invalid payment list.",
+    );
+  }
+
+  return {
+    payments: response.data,
+    pagination: response.pagination || {
+      page,
+      pageSize,
+      total: response.data.length,
+      pageCount: 1,
+    },
+  };
+}
+
 export async function verifyPayment(id) {
   if (id == null || String(id).trim() === "") {
     throw new Error("A payment ID is required.");
