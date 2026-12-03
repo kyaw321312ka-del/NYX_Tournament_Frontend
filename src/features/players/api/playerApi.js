@@ -6,6 +6,7 @@ export async function getAdminPlayers({ page = 1, pageSize = 20 } = {}) {
     pageSize: String(pageSize),
   });
   const response = await apiRequest(`/admin/users?${query}`);
+  const statusCounts = response?.statusCounts;
 
   if (
     response?.success !== true ||
@@ -17,6 +18,11 @@ export async function getAdminPlayers({ page = 1, pageSize = 20 } = {}) {
         typeof player.athleteName !== "string" ||
         typeof player.contactEmail !== "string" ||
         (player.status != null && typeof player.status !== "string"),
+    ) ||
+    !statusCounts ||
+    ["total", "pending", "active", "rejected"].some(
+      (key) =>
+        !Number.isInteger(statusCounts[key]) || statusCounts[key] < 0,
     )
   ) {
     throw new Error(
@@ -27,6 +33,7 @@ export async function getAdminPlayers({ page = 1, pageSize = 20 } = {}) {
 
   return {
     players: response.data,
+    statusCounts,
     pagination: response.pagination || {
       page,
       pageSize,

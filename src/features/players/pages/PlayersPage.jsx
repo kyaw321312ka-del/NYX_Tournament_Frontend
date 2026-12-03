@@ -7,6 +7,13 @@ import { getAdminPlayers } from "../api/playerApi";
 
 const PAGE_SIZE = 20;
 
+const PLAYER_STATUS_CARDS = [
+  { key: "total", label: "Total Players", color: "#0f172a" },
+  { key: "pending", label: "Pending", color: "#ca8a04" },
+  { key: "active", label: "Active", color: "#16a34a" },
+  { key: "rejected", label: "Rejected", color: "#dc2626" },
+];
+
 function mapAdminPlayer(player) {
   const points = Number(player.points);
   const playerId = player.playerId || `#NYX-${player.id}`;
@@ -32,6 +39,7 @@ export default function PlayersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
   const [players, setPlayers] = useState([]);
+  const [statusCounts, setStatusCounts] = useState(null);
   const [pagination, setPagination] = useState({
     page: 1,
     pageSize: PAGE_SIZE,
@@ -55,6 +63,7 @@ export default function PlayersPage() {
         if (cancelled) return;
 
         setPlayers(result.players.map(mapAdminPlayer));
+        setStatusCounts(result.statusCounts);
         setPagination({
           ...result.pagination,
           pageCount: Number.isInteger(Number(result.pagination.pageCount))
@@ -64,6 +73,7 @@ export default function PlayersPage() {
       } catch (error) {
         if (!cancelled) {
           setPlayers([]);
+          setStatusCounts(null);
           setPagination((current) => ({ ...current, total: 0 }));
           setLoadError(
             error instanceof Error ? error.message : "Unable to load players.",
@@ -135,6 +145,51 @@ export default function PlayersPage() {
         fontFamily: "sans-serif",
       }}
     >
+      <section
+        aria-label="Player totals and status counts"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+          gap: "12px",
+          marginBottom: "18px",
+        }}
+      >
+        {PLAYER_STATUS_CARDS.map((card) => (
+          <article
+            key={card.key}
+            style={{
+              padding: "16px 18px",
+              backgroundColor: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "10px",
+              boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+            }}
+          >
+            <div
+              style={{
+                color: "#64748b",
+                fontSize: "12px",
+                fontWeight: 600,
+              }}
+            >
+              {card.label}
+            </div>
+            <div
+              aria-live="polite"
+              style={{
+                marginTop: "7px",
+                color: card.color,
+                fontSize: "26px",
+                lineHeight: 1.1,
+                fontWeight: 800,
+              }}
+            >
+              {isLoading ? "—" : (statusCounts?.[card.key] ?? "—")}
+            </div>
+          </article>
+        ))}
+      </section>
+
       <div
         style={{
           display: "flex",
@@ -220,8 +275,7 @@ export default function PlayersPage() {
               <option value="All Players">All Players</option>
               <option value="Pending">Pending</option>
               <option value="Active">Active</option>
-              <option value="Warning">Warning</option>
-              <option value="Banned">Banned</option>
+              <option value="Rejected">Rejected</option>
             </select>
           </div>
 

@@ -74,6 +74,8 @@ Vite prints the local URL when the server starts.
 - On `/admin/enrollments`, browse registrations by pending, confirmed,
   rejected, cancelled, or waitlisted status, and browse payments by submitted,
   paid, or rejected status.
+- On `/admin/players`, see the total player count and global Pending, Active,
+  and Rejected identity-review counts.
 - Create and manage draws, assign bracket positions, schedule matches, and
   enter match results.
 - Review player details, tournament rankings, payment settings, and
