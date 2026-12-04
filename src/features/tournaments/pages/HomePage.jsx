@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 
 import {
   ArrowForward,
-  Bolt,
   CalendarMonth,
   EmojiEvents,
   LocationOn,
@@ -30,39 +29,6 @@ function formatTournamentDate(date) {
     timeZone: "UTC",
   }).format(parsedDate);
 }
-
-const initialPlayers = [
-  {
-    id: 1,
-    name: "Ko Phyoe",
-    club: "Phoenix Shuttle Club",
-    seed: 2,
-    points: 2450,
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80",
-    form: ["W", "W", "W", "W"],
-  },
-  {
-    id: 2,
-    name: "Kyaw Kyaw",
-    club: "Yangon Badminton Academy",
-    seed: 2,
-    points: 1980,
-    avatar:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=120&q=80",
-    form: ["W", "W", "L", "W"],
-  },
-  {
-    id: 3,
-    name: "Ma Pwint",
-    club: "Elite Smashers Club",
-    seed: 3,
-    points: 1620,
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80",
-    form: ["L", "W", "W", "W"],
-  },
-];
 
 export default function Home() {
   const navigate = useNavigate();
@@ -346,82 +312,47 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Top Players Leaderboard Section */}
-        <section className="nyx-section nyx-leaderboard-section nyx-reveal">
-          <div className="nyx-section-heading">
-            <div>
-              <h2 className="nyx-leaderboard-title">
-                <MilitaryTech /> Top Players Leaderboard
+        {/* Top Players Leaderboard */}
+        <section className="nyx-leaderboard-section nyx-reveal">
+          <div className="nyx-hero nyx-leaderboard-hero">
+            <div className="nyx-hero-content">
+              <div className="nyx-eyebrow">
+                <span className="nyx-live-dot" />
+                OFFICIAL PLAYER RANKINGS
+              </div>
+              <h2 className="nyx-hero-title">
+                Top Players <span className="nyx-brand-name">Leaderboard</span>
               </h2>
-
-              <p className="nyx-section-subtitle">
-                Official player rankings based on NYX points
+              <p className="nyx-hero-description">
+                Official player rankings based on NYX points. Follow the
+                athletes leading the competition.
               </p>
+              <div className="nyx-hero-actions">
+                <button
+                  className="nyx-button nyx-button-dark"
+                  onClick={() => navigate("/leaderboard")}
+                >
+                  Full Rankings <ArrowForward />
+                </button>
+                <button
+                  className="nyx-button nyx-button-light"
+                  onClick={() => navigate("/matches")}
+                >
+                  View All Matches
+                </button>
+              </div>
             </div>
-            <button
-              className="nyx-text-link"
-              onClick={() => navigate("/leaderboard")}
-            >
-              Full Rankings
-              <ArrowForward />
-            </button>
+            <div className="nyx-hero-decoration" aria-hidden="true">
+              <div className="nyx-court-grid" />
+              <div className="nyx-floating-ball">
+                <MilitaryTech />
+              </div>
+              <div className="nyx-decoration-ring" />
+            </div>
           </div>
 
-          <div className="nyx-player-list">
-            {initialPlayers.map((player, index) => (
-              <article
-                className={`nyx-player-card ${index === 0 ? "nyx-player-card-first" : ""}`}
-                key={player.id}
-              >
-                <div className="nyx-player-main">
-                  <div
-                    className={`nyx-rank ${index === 0 ? "nyx-rank-first" : ""}`}
-                  >
-                    {index + 1}
-                  </div>
-
-                  <img
-                    className="nyx-player-avatar"
-                    src={player.avatar}
-                    alt={player.name}
-                  />
-
-                  <div className="nyx-player-info">
-                    <div className="nyx-player-name-line">
-                      <h3>{player.name}</h3>
-                      <span className="nyx-seed-badge">Seed {player.seed}</span>
-                    </div>
-
-                    <p>{player.club}</p>
-                  </div>
-                </div>
-
-                <div className="nyx-player-stats">
-                  <span className="nyx-points-label">NYX Points</span>
-
-                  <strong>
-                    {player.points.toLocaleString()} <span>PTS</span>
-                  </strong>
-
-                  <div className="nyx-form-label">Form</div>
-
-                  <div className="nyx-form-list">
-                    {player.form.map((result, formIndex) => (
-                      <span
-                        className={`nyx-form-badge ${
-                          result === "W" ? "nyx-form-win" : "nyx-form-loss"
-                        }`}
-                        key={`${player.id}-${formIndex}`}
-                      >
-                        {result}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
         </section>
+
       </div>
     </div>
   );
@@ -853,86 +784,6 @@ const inlineStyles = `
   white-space: nowrap;
 }
 
-.nyx-page .nyx-section {
-  margin-bottom: 40px;
-}
-
-.nyx-page .nyx-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.nyx-page .nyx-heading-left {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.nyx-page .nyx-section-heading h2,
-.nyx-page .nyx-leaderboard-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--nyx-text);
-  font-family: "Outfit", sans-serif;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-}
-
-.nyx-page .nyx-heading-dot {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--nyx-primary);
-  box-shadow: 0 0 0 4px rgba(230, 57, 80, 0.09);
-}
-
-.nyx-page .nyx-section-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 20px;
-  background: #edf0f4;
-  color: #586374;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-.nyx-page .nyx-text-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 0;
-  border: 0;
-  background: transparent;
-  color: #a73c4e;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  transition: color 0.25s ease, gap 0.25s ease;
-}
-
-.nyx-page .nyx-text-link:hover {
-  gap: 8px;
-  color: var(--nyx-primary);
-}
-
-.nyx-page .nyx-text-link svg {
-  width: 16px;
-  height: 16px;
-}
-
 .nyx-page .nyx-match-hero {
   margin-bottom: 36px;
 }
@@ -947,194 +798,26 @@ const inlineStyles = `
   font-size: clamp(26px, 3.2vw, 40px);
 }
 
-.nyx-page .nyx-leaderboard-title > svg {
-  width: 24px;
-  height: 24px;
-  color: #c58a35;
+.nyx-page .nyx-leaderboard-section {
+  margin-bottom: 40px;
 }
 
-.nyx-page .nyx-section-subtitle {
-  margin: 5px 0 0;
-  color: #7c8593;
-  font-size: 11.5px;
+.nyx-page .nyx-leaderboard-hero {
+  min-height: 270px;
+  margin-bottom: 16px;
 }
 
-.nyx-page .nyx-player-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.nyx-page .nyx-leaderboard-hero .nyx-hero-content {
+  width: 72%;
+  padding: 32px;
 }
 
-.nyx-page .nyx-player-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid #ffffff;
-  border-left: 4px solid transparent;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 5px 20px rgba(25, 33, 45, 0.025);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+.nyx-page .nyx-leaderboard-hero .nyx-hero-title {
+  font-size: clamp(26px, 3vw, 38px);
 }
 
-.nyx-page .nyx-player-card.nyx-player-card-first {
-  border-left-color: var(--nyx-primary);
-}
-
-.nyx-page .nyx-player-card:hover {
-  border-left-color: var(--nyx-primary);
-  box-shadow: 0 10px 24px rgba(25, 33, 45, 0.07);
-  transform: translateX(2px);
-}
-
-.nyx-page .nyx-player-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-
-.nyx-page .nyx-rank {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: 1px solid #eceef2;
-  border-radius: 50%;
-  background: #f2f4f7;
-  color: #4e5765;
-  font-family: "Outfit", sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.nyx-page .nyx-rank.nyx-rank-first {
-  border-color: #f3e1c4;
-  background: #fff4df;
-  color: #b9852c;
-  box-shadow: 0 0 0 4px rgba(185, 133, 44, 0.06);
-}
-
-.nyx-page .nyx-player-avatar {
-  display: block;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border: 2px solid #f2f3f6;
-  border-radius: 50%;
-  background: #e9edf2;
-  object-fit: cover;
-}
-
-.nyx-page .nyx-player-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.nyx-page .nyx-player-name-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.nyx-page .nyx-player-info h3 {
-  margin: 0;
-  color: var(--nyx-text);
-  font-family: "Outfit", sans-serif;
-  font-size: 15px;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nyx-page .nyx-seed-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: #edf0f5;
-  color: #3f4957;
-  font-size: 9.5px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.nyx-page .nyx-player-info p {
-  margin: 3px 0 0;
-  color: #7d8592;
-  font-size: 11.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nyx-page .nyx-player-stats {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.nyx-page .nyx-points-label {
-  color: #9299a3;
-  font-size: 9.5px;
-  font-weight: 600;
-}
-
-.nyx-page .nyx-player-stats > strong {
-  color: var(--nyx-text);
-  font-family: "Outfit", sans-serif;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.4px;
-}
-
-.nyx-page .nyx-player-stats > strong span {
-  font-size: 11.5px;
-  letter-spacing: 0;
-}
-
-.nyx-page .nyx-form-label {
-  margin-top: 2px;
-  color: #9198a2;
-  font-size: 9.5px;
-  font-weight: 600;
-}
-
-.nyx-page .nyx-form-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.nyx-page .nyx-form-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  font-size: 9.5px;
-  font-weight: 800;
-}
-
-.nyx-page .nyx-form-badge.nyx-form-win {
-  background: var(--nyx-navy);
-  color: #ffffff;
-}
-
-.nyx-page .nyx-form-badge.nyx-form-loss {
-  background: #e8ebf0;
-  color: #6f7885;
+.nyx-page .nyx-leaderboard-hero .nyx-brand-name {
+  font-size: clamp(28px, 3.4vw, 42px);
 }
 
 @keyframes nyxFloat {
@@ -1161,6 +844,9 @@ const inlineStyles = `
   .nyx-page .nyx-hero {
     min-height: 320px;
   }
+  .nyx-page .nyx-leaderboard-hero {
+    min-height: 260px;
+  }
   .nyx-page .nyx-hero-content {
     width: 100%;
     padding: 24px 20px;
@@ -1173,6 +859,10 @@ const inlineStyles = `
 @media (max-width: 600px) {
   .nyx-page {
     padding: 12px 5px 30px;
+  }
+  .nyx-page .nyx-leaderboard-hero .nyx-hero-content {
+    width: 100%;
+    padding: 24px 20px;
   }
   .nyx-page .nyx-feature-actions {
     flex-direction: column;
