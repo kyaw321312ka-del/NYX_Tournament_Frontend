@@ -77,7 +77,9 @@ Vite prints the local URL when the server starts.
 - On `/admin/players`, see the total player count and global Pending, Active,
   and Rejected identity-review counts.
 - Create and manage draws, assign bracket positions, schedule matches, and
-  enter match results.
+  enter match results. Use `/admin/match-scheduling` for a dedicated
+  schedule/reschedule view and `/admin/live-matches` to monitor matches marked
+  playing.
 - Review player details, tournament rankings, payment settings, and
   notifications.
 
@@ -91,7 +93,7 @@ Public tournament browsing does not grant player privileges.
 | Public | `/`, `/tournaments`, `/tournament-details/:id`, `/matches`, `/leaderboard` |
 | Account | `/register`, `/register/account`, `/register/verify`, `/login`, `/forgot-password` |
 | Player | `/profile`, `/enroll`, `/notifications` |
-| Admin | `/admin/tournament`, `/admin/enrollments`, `/admin/matches`, `/admin/players`, `/admin/ranking`, `/admin/settings`, `/admin/notifications` |
+| Admin | `/admin/tournament`, `/admin/enrollments`, `/admin/matches`, `/admin/match-scheduling`, `/admin/live-matches`, `/admin/players`, `/admin/ranking`, `/admin/settings`, `/admin/notifications` |
 
 ## Project layout
 
@@ -103,7 +105,7 @@ src/
     auth/              Authentication, account verification, password reset
     tournaments/       Public browsing and admin tournament management
     registrations/     Player enrollment and admin enrollment review
-    matches/           Public matches and admin draw/match management
+    matches/           Public matches, admin draw management, scheduling, and live-match monitoring
     draws/             Tournament detail match schedule and public draw
     players/           Player profile, directory, and admin player details
     rankings/          Public leaderboards and admin ranking tools

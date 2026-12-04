@@ -152,6 +152,14 @@ export async function updateMatchResult(drawId, matchId, games) {
   return response.data;
 }
 
+export async function startMatch(drawId, matchId) {
+  const response = await apiRequest(
+    `/admin/draws/${encodeURIComponent(drawId)}/matches/${encodeURIComponent(matchId)}/start`,
+    { method: "POST" },
+  );
+  return getSuccessfulData(response, "The server did not start the match.");
+}
+
 export async function saveMatchSchedule(drawId, matchId, schedule, reschedule = false) {
   const response = await apiRequest(
     `/admin/draws/${encodeURIComponent(drawId)}/matches/${encodeURIComponent(matchId)}/schedule`,

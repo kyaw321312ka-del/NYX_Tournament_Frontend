@@ -2,6 +2,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
 import SportsTennisIcon from "@mui/icons-material/SportsTennis";
+import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import LiveTvIcon from "@mui/icons-material/LiveTv";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
@@ -43,6 +45,18 @@ export default function AdminSidebar({ onLogout }) {
       label: "Matches",
       path: "/admin/matches",
       icon: <SportsTennisIcon style={{ fontSize: "22px" }} />,
+    },
+    {
+      id: "match-scheduling",
+      label: "Match Scheduling",
+      path: "/admin/match-scheduling",
+      icon: <EventAvailableIcon style={{ fontSize: "22px" }} />,
+    },
+    {
+      id: "live-matches",
+      label: "Live Matches",
+      path: "/admin/live-matches",
+      icon: <LiveTvIcon style={{ fontSize: "22px" }} />,
     },
     {
       id: "players",
@@ -160,6 +174,8 @@ export default function AdminSidebar({ onLogout }) {
               location.pathname === item.path ||
               (item.id === "tournament" &&
                 location.pathname.startsWith("/admin/tournament")) ||
+              (item.id === "matches" &&
+                location.pathname === "/admin/matches") ||
               (item.id === "players" &&
                 location.pathname.startsWith("/admin/players"));
 

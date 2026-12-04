@@ -7,15 +7,15 @@ import {
   finalizeCategoryDraw,
   getCategoryDraw,
   getCategoryDraws,
-  getMatchScheduleHistory,
   getCategoryRankingPointAwards,
   getEligibleRegistrations,
   publishCategoryDraw,
-  saveMatchSchedule,
   updateMatchResult,
 } from "../api/matchesApi";
 import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
 import { getAdminCategoryPartnerInvitations } from "../../registrations/api/registrationApi";
+import MatchScheduleModal from "../components/MatchScheduleModal";
+import { useMatchSchedule } from "../hooks/useMatchSchedule";
 
 const cardStyle = {
   backgroundColor: "#ffffff",
@@ -92,19 +92,6 @@ function formatInvitationDate(value) {
     hour: "numeric",
     minute: "2-digit",
   });
-}
-
-function toLocalDateTimeInput(value) {
-  if (!value) return { date: "", time: "" };
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return { date: "", time: "" };
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-  return {
-    date: localDate.slice(0, 10),
-    time: localDate.slice(11, 16),
-  };
 }
 
 function formatScheduledDate(value) {
@@ -567,7 +554,9 @@ function getMatchStatus(match) {
   const status = String(
     match.status || match.matchStatus || match.state || "pending",
   ).toLowerCase();
-  if (status === "in_progress" || status === "live") return "in progress";
+  if (status === "playing" || status === "in_progress" || status === "live") {
+    return "playing";
+  }
   if (status === "finished" || status === "complete") return "completed";
   if (status === "cancelled" || status === "canceled") return "walkover";
   return status;
@@ -799,14 +788,7 @@ export default function MatchesManagementPage() {
   const [awards, setAwards] = useState([]);
   const [scoreMatch, setScoreMatch] = useState(null);
   const [scoreGames, setScoreGames] = useState([]);
-  const [scheduleMatch, setScheduleMatch] = useState(null);
-  const [scheduleDate, setScheduleDate] = useState("");
-  const [scheduleTime, setScheduleTime] = useState("");
-  const [scheduleLocation, setScheduleLocation] = useState("");
-  const [scheduleReason, setScheduleReason] = useState("");
-  const [scheduleHistory, setScheduleHistory] = useState([]);
-  const [scheduleHistoryLoading, setScheduleHistoryLoading] = useState(false);
-  const [scheduleHistoryError, setScheduleHistoryError] = useState("");
+  const schedule = useMatchSchedule();
   const [loadingLists, setLoadingLists] = useState(true);
   const [loadingCategory, setLoadingCategory] = useState(false);
   const [busyAction, setBusyAction] = useState("");
@@ -1590,78 +1572,16 @@ export default function MatchesManagementPage() {
     setActionError("");
   }
 
-  async function openScheduleEditor(match) {
-    const matchId = match.id ?? match.matchId;
-    if (!drawId || matchId == null) {
-      setActionError("This match has no ID; its schedule cannot be changed.");
-      return;
-    }
-
-    const localDateTime = toLocalDateTimeInput(match.scheduledAt);
-    setScheduleMatch(match);
-    setScheduleDate(localDateTime.date);
-    setScheduleTime(localDateTime.time);
-    setScheduleLocation(match.location || "");
-    setScheduleReason("");
-    setScheduleHistory([]);
-    setScheduleHistoryError("");
-    setScheduleHistoryLoading(true);
-    setActionError("");
-    try {
-      setScheduleHistory(await getMatchScheduleHistory(drawId, matchId));
-    } catch (requestError) {
-      setScheduleHistoryError(
-        messageFrom(requestError, "Unable to load schedule history."),
-      );
-    } finally {
-      setScheduleHistoryLoading(false);
-    }
-  }
-
   async function handleSaveMatchSchedule() {
-    if (!scheduleMatch || !drawId) return;
-    const matchId = scheduleMatch.id ?? scheduleMatch.matchId;
-    const isReschedule = Boolean(scheduleMatch.scheduledAt);
-    if (!scheduleDate || !scheduleTime || !scheduleLocation.trim()) {
-      setActionError("Enter the match date, start time, and location.");
-      return;
-    }
-    if (isReschedule && !scheduleReason.trim()) {
-      setActionError("Enter a reason for rescheduling this match.");
-      return;
-    }
-
-    const scheduledAt = new Date(`${scheduleDate}T${scheduleTime}`);
-    if (Number.isNaN(scheduledAt.getTime())) {
-      setActionError("Enter a valid match date and start time.");
-      return;
-    }
-
-    setBusyAction("schedule");
-    setActionError("");
+    const isReschedule = Boolean(schedule.match?.scheduledAt);
     setNotice("");
-    try {
-      await saveMatchSchedule(
-        drawId,
-        matchId,
-        {
-          scheduledAt: scheduledAt.toISOString(),
-          location: scheduleLocation.trim(),
-          ...(isReschedule ? { changeReason: scheduleReason.trim() } : {}),
-        },
-        isReschedule,
-      );
-      await refreshDraw();
-      setScheduleMatch(null);
+    const saved = await schedule.saveSchedule(drawId, refreshDraw);
+    if (saved) {
       setNotice(
         isReschedule
           ? "Match schedule updated. The previous booking is preserved in schedule history."
           : "Match scheduled.",
       );
-    } catch (requestError) {
-      setActionError(messageFrom(requestError, "Unable to save the match schedule."));
-    } finally {
-      setBusyAction("");
     }
   }
 
@@ -3538,7 +3458,9 @@ export default function MatchesManagementPage() {
                               >
                                 <button
                                   type="button"
-                                  onClick={() => openScheduleEditor(match)}
+                                  onClick={() =>
+                                    schedule.openScheduleEditor(drawId, match)
+                                  }
                                   disabled={busyAction !== "" || !canScheduleMatch}
                                   title={
                                     bye
@@ -3708,191 +3630,11 @@ export default function MatchesManagementPage() {
         </>
       )}
 
-      {scheduleMatch && (
-        <div
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && busyAction !== "schedule") {
-              setScheduleMatch(null);
-            }
-          }}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 1200,
-            padding: "20px",
-            display: "grid",
-            placeItems: "center",
-            backgroundColor: "rgba(15, 23, 42, 0.6)",
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="schedule-dialog-title"
-            style={{
-              width: "100%",
-              maxWidth: "540px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              padding: "24px",
-              borderRadius: "12px",
-              backgroundColor: "#ffffff",
-              boxSizing: "border-box",
-            }}
-          >
-            <h2
-              id="schedule-dialog-title"
-              style={{ margin: "0 0 6px", fontSize: "17px" }}
-            >
-              {scheduleMatch.scheduledAt ? "Reschedule match" : "Schedule match"}
-            </h2>
-            <p style={{ margin: "0 0 18px", color: "#64748b", fontSize: "12px" }}>
-              Match #{scheduleMatch.id ?? scheduleMatch.matchId}. Choose the
-              date, start time, and location. No venue or court selection is required.
-            </p>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "12px",
-              }}
-            >
-              <label style={{ fontSize: "12px" }}>
-                Match date
-                <input
-                  type="date"
-                  value={scheduleDate}
-                  onChange={(event) => setScheduleDate(event.target.value)}
-                  style={{ ...inputStyle, marginTop: "5px" }}
-                />
-              </label>
-              <label style={{ fontSize: "12px" }}>
-                Start time
-                <input
-                  type="time"
-                  value={scheduleTime}
-                  onChange={(event) => setScheduleTime(event.target.value)}
-                  style={{ ...inputStyle, marginTop: "5px" }}
-                />
-              </label>
-            </div>
-            <label
-              style={{
-                display: "block",
-                marginTop: "12px",
-                fontSize: "12px",
-              }}
-            >
-              Match location
-              <input
-                type="text"
-                maxLength={255}
-                value={scheduleLocation}
-                onChange={(event) => setScheduleLocation(event.target.value)}
-                placeholder="Yangon Sports Club, Indoor Court 2"
-                style={{ ...inputStyle, marginTop: "5px" }}
-              />
-            </label>
-            {scheduleMatch.scheduledAt && (
-              <label
-                style={{
-                  display: "block",
-                  marginTop: "12px",
-                  fontSize: "12px",
-                }}
-              >
-                Reason for rescheduling
-                <textarea
-                  maxLength={500}
-                  rows={2}
-                  value={scheduleReason}
-                  onChange={(event) => setScheduleReason(event.target.value)}
-                  style={{ ...inputStyle, marginTop: "5px", resize: "vertical" }}
-                />
-              </label>
-            )}
-            {actionError && (
-              <p role="alert" style={{ color: "#b91c1c", fontSize: "12px" }}>
-                {actionError}
-              </p>
-            )}
-            <div style={{ marginTop: "18px" }}>
-              <h3 style={{ margin: "0 0 8px", fontSize: "13px" }}>
-                Schedule history
-              </h3>
-              {scheduleHistoryLoading ? (
-                <p style={{ color: "#64748b", fontSize: "12px" }}>
-                  Loading schedule history…
-                </p>
-              ) : scheduleHistoryError ? (
-                <p role="alert" style={{ color: "#b91c1c", fontSize: "12px" }}>
-                  {scheduleHistoryError}
-                </p>
-              ) : scheduleHistory.length === 0 ? (
-                <p style={{ color: "#64748b", fontSize: "12px" }}>
-                  No previous schedule changes.
-                </p>
-              ) : (
-                <div style={{ display: "grid", gap: "8px" }}>
-                  {scheduleHistory.map((entry) => (
-                    <article
-                      key={entry.id}
-                      style={{
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "7px",
-                        padding: "9px",
-                        fontSize: "11px",
-                      }}
-                    >
-                      <strong>{formatScheduledDate(entry.changedAt)}</strong>
-                      <div style={{ marginTop: "3px", color: "#475569" }}>
-                        {entry.previousScheduledAt
-                          ? `${formatScheduledDate(entry.previousScheduledAt)} · ${entry.previousLocation}`
-                          : "First scheduled"}{" "}
-                        → {formatScheduledDate(entry.scheduledAt)} · {entry.location}
-                      </div>
-                      <div style={{ marginTop: "3px", color: "#64748b" }}>
-                        Changed by {entry.admin?.name || "admin"}
-                        {entry.changeReason ? ` · ${entry.changeReason}` : ""}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-                marginTop: "20px",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setScheduleMatch(null)}
-                disabled={busyAction === "schedule"}
-                style={{
-                  ...buttonStyle,
-                  backgroundColor: "#f1f5f9",
-                  color: "#334155",
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveMatchSchedule}
-                disabled={busyAction === "schedule"}
-                style={buttonStyle}
-              >
-                {busyAction === "schedule" ? "Saving…" : "Save schedule"}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      <MatchScheduleModal
+        schedule={schedule}
+        onClose={() => schedule.setMatch(null)}
+        onSubmit={handleSaveMatchSchedule}
+      />
 
       {scoreMatch && (
         <div

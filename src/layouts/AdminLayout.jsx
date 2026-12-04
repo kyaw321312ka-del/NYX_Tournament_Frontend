@@ -7,6 +7,8 @@ import CreateTournamentPage from "../features/tournaments/pages/CreateTournament
 import TournamentDetailsPage from "../features/tournaments/pages/TournamentDetailsPage";
 import EnrollmentsPage from "../features/registrations/pages/EnrollmentsPage";
 import MatchesPage from "../features/matches/pages/MatchesPage";
+import MatchSchedulePage from "../features/matches/pages/MatchSchedulePage";
+import LiveMatchesPage from "../features/matches/pages/LiveMatchesPage";
 import PlayersPage from "../features/players/pages/PlayersPage";
 import PlayerDetailsPage from "../features/players/pages/PlayerDetailsPage";
 import RankingPage from "../features/rankings/pages/RankingPage";
@@ -258,6 +260,36 @@ export default function AdminDashboard() {
               onLogout={handleLogout}
             >
               <MatchesPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="match-scheduling"
+        element={
+          <ProtectedRoute session={session}>
+            <DashboardLayout
+              activeTitle="Match Scheduling"
+              activeSubtitle="Schedule and reschedule matches in published tournament draws."
+              onLogout={handleLogout}
+            >
+              <MatchSchedulePage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="live-matches"
+        element={
+          <ProtectedRoute session={session}>
+            <DashboardLayout
+              activeTitle="Live Matches"
+              activeSubtitle="Monitor matches currently playing across tournaments."
+              onLogout={handleLogout}
+            >
+              <LiveMatchesPage />
             </DashboardLayout>
           </ProtectedRoute>
         }
