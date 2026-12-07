@@ -182,7 +182,7 @@ export default function MatchSchedulePage() {
             <option value="">Select tournament</option>
             {tournaments.map((tournament) => (
               <option key={tournament.id} value={tournament.id}>
-                {tournament.name}
+                {tournament.title || tournament.name}
               </option>
             ))}
           </select>
@@ -246,7 +246,10 @@ export default function MatchSchedulePage() {
       ) : (
         <section>
           <h2 style={{ margin: "0 0 14px", color: "#0f172a", fontSize: "17px" }}>
-            {selectedTournament?.name} · {selectedCategory?.name || selectedCategory?.categoryCode}
+            {selectedTournament?.title || selectedTournament?.name} ·{" "}
+            {selectedCategory?.categoryName ||
+              selectedCategory?.name ||
+              selectedCategory?.categoryCode}
           </h2>
           <div style={{ display: "grid", gap: "10px" }}>
             {matches.map((match, index) => {
