@@ -11,6 +11,7 @@ import {
   getEligibleRegistrations,
 } from "../api/matchesApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 function messageFrom(error, fallback) {
   return error instanceof Error ? error.message : fallback;
@@ -111,7 +112,7 @@ export default function LiveMatchesPage() {
         </p>
       )}
       {loading ? (
-        <p style={{ color: "#64748b" }}>Loading live matches…</p>
+        <NyxLoading label="Loading live matches..." />
       ) : matches.length === 0 ? (
         <div style={{ color: "#64748b" }}>
           <p>There are no live matches right now.</p>

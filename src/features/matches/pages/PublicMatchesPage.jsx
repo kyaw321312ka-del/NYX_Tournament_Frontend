@@ -8,6 +8,7 @@ import {
 } from "@mui/icons-material";
 import { getPublicCategoryDraw } from "../api/matchesApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 const PUBLIC_BRACKET_COLUMN_WIDTH = 250;
 const PUBLIC_BRACKET_COLUMN_GAP = 32;
@@ -2048,9 +2049,10 @@ export default function WebMatches() {
             </div>
 
             {drawLoading ? (
-              <p role="status" style={{ color: "#64748b", fontSize: "13px" }}>
-                Loading match results and schedules…
-              </p>
+              <NyxLoading
+                label="Loading match results and schedules..."
+                size={150}
+              />
             ) : drawLoadError ? (
               <p role="alert" style={{ color: "#b91c1c", fontSize: "13px" }}>
                 Unable to load match results and schedules: {drawLoadError}

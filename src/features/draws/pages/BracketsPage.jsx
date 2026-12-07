@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getPublicCategoryDraw } from "../../matches/api/matchesApi";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 const cardStyle = {
   background: "#fff",
@@ -266,9 +267,7 @@ export default function BracketsSchedule({ tournament }) {
       </div>
 
       {loading && (
-        <p role="status" style={{ ...cardStyle, color: "#64748b" }}>
-          Loading published matches…
-        </p>
+        <NyxLoading label="Loading published matches..." />
       )}
       {error && (
         <div role="alert" style={{ ...cardStyle, color: "#b91c1c" }}>

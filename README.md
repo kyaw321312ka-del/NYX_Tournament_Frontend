@@ -10,6 +10,7 @@ dashboard.
 - React Router 7
 - Vite 8
 - Material UI icons
+- Lottie React loading animations
 - ESLint
 
 ## Requirements
@@ -130,6 +131,13 @@ public/                Static files copied into the production build
   `src/features/tournaments/pages/PublicTournamentDetailsPage.jsx`
 - Notification API and UI:
   `src/features/notifications/`
+
+### Shared loading animation
+
+The frontend loads the badminton Lottie animation from
+`src/assets/loading-style.json` through `src/core/components/NyxLoading.jsx`.
+Use `NyxLoading` for page and content loading states so loading screens remain
+consistent across public and admin areas.
 
 The admin result dialog uses the selected draw's
 `configuration.scoringRules` for points-to-win, winning margin, maximum

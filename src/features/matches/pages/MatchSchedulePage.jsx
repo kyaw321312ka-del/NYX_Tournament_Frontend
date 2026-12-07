@@ -17,6 +17,7 @@ import {
   startMatch,
 } from "../api/matchesApi";
 import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 function messageFrom(error, fallback) {
   return error instanceof Error ? error.message : fallback;
@@ -231,7 +232,7 @@ export default function MatchSchedulePage() {
         </p>
       )}
       {loadingLists || (Boolean(selectedCategoryId) && loadingDraw) ? (
-        <p style={{ color: "#64748b" }}>Loading match schedules…</p>
+        <NyxLoading label="Loading match schedules..." />
       ) : !selectedCategoryId ? (
         <p style={{ color: "#64748b" }}>Select a tournament category.</p>
       ) : !draw ? (

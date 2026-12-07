@@ -16,6 +16,7 @@ import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
 import { getAdminCategoryPartnerInvitations } from "../../registrations/api/registrationApi";
 import MatchScheduleModal from "../components/MatchScheduleModal";
 import { useMatchSchedule } from "../hooks/useMatchSchedule";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 const cardStyle = {
   backgroundColor: "#ffffff",
@@ -2187,8 +2188,12 @@ export default function MatchesManagementPage() {
         </div>
       </section>
 
-      {loadingLists && <p role="status">Loading tournaments and categories…</p>}
-      {loadingCategory && <p role="status">Loading eligible registrations and draw…</p>}
+      {loadingLists && (
+        <NyxLoading label="Loading tournaments and categories..." />
+      )}
+      {loadingCategory && (
+        <NyxLoading label="Loading eligible registrations and draw..." />
+      )}
       {error && (
         <div role="alert" style={{ ...cardStyle, color: "#b91c1c" }}>
           {error}

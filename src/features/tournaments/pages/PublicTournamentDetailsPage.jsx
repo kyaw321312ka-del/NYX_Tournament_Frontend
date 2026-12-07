@@ -10,6 +10,7 @@ import Events from "./EventsPage";
 import BracketsSchedule from "../../draws/pages/BracketsPage";
 import { getTournament } from "../api/tournamentApi";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 function formatTournamentDate(date) {
   if (!date) return "Date not set";
@@ -111,7 +112,7 @@ export default function TournamentDetails() {
         }}
       >
         {loading ? (
-          <p role="status">Loading tournament details...</p>
+          <NyxLoading label="Loading tournament details..." fullPage />
         ) : (
           <>
             <p role="alert">

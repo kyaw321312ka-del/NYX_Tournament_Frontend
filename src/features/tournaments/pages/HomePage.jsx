@@ -13,6 +13,7 @@ import {
   MilitaryTech,
 } from "@mui/icons-material";
 import { getTournaments } from "../api/tournamentApi";
+import NyxLoading from "../../../core/components/NyxLoading";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 
 const DEFAULT_TOURNAMENT_IMAGE =
@@ -121,7 +122,7 @@ export default function Home() {
     return (
       <div className="nyx-page">
         <div className="nyx-container">
-          <div className="nyx-skeleton-card">Loading...</div>
+          <NyxLoading label="Loading tournaments..." fullPage />
         </div>
       </div>
     );
