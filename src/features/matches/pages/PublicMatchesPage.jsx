@@ -2062,7 +2062,16 @@ export default function WebMatches() {
                 No published matches are available for this category yet.
               </p>
             ) : (
-              <div style={{ display: "grid", gap: "10px" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gap: "10px",
+                  maxHeight: "min(60vh, 560px)",
+                  overflowY: "auto",
+                  overscrollBehavior: "contain",
+                  paddingRight: "6px",
+                }}
+              >
                 {publicMatchRows.map(({ match, matchIndex, roundName }) => {
                   const winnerSide = getPublicMatchWinnerSide(match);
                   const scores = getPublicMatchScores(match);
