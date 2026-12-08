@@ -2,6 +2,25 @@ import { useNavigate } from "react-router-dom";
 import { FormatListNumberedOutlined } from "@mui/icons-material";
 import { useAuth } from "../../auth/hooks/useAuth";
 
+function getAgeGroupLabel(category) {
+  const ageGroup = category.ageGroup;
+  const name =
+    (typeof ageGroup === "object" && ageGroup
+      ? ageGroup.name || ageGroup.ageGroupName
+      : typeof ageGroup === "string" && !/^\d+$/.test(ageGroup)
+        ? ageGroup
+        : null) ||
+    category.ageGroupName ||
+    category.ageGroupLabel;
+  const age =
+    typeof ageGroup === "object" && ageGroup
+      ? ageGroup.age ?? ageGroup.maximumAge
+      : category.maximumAge;
+
+  if (!name) return "Open / no age limit";
+  return age == null ? name : `${name} (maximum age ${age})`;
+}
+
 export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -14,6 +33,7 @@ export default function Events({ tournament }) {
     id: category.id,
     code: category.categoryCode,
     name: category.categoryName,
+    ageGroup: getAgeGroupLabel(category),
     entryFee: category.entryFee,
     eligibility: category.eligibilityCriteria || "Not specified",
     pointsPool: `${Number(category.pointsPool || 0).toLocaleString()} PTS`,
@@ -170,6 +190,22 @@ export default function Events({ tournament }) {
                 fontSize: "13px",
               }}
             >
+              <div>
+                <div
+                  style={{
+                    color: "#727987",
+                    fontWeight: "700",
+                    marginBottom: "3px",
+                    fontSize: "11px",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  AGE GROUP
+                </div>
+                <div style={{ color: "#172033", fontWeight: "800" }}>
+                  {cat.ageGroup}
+                </div>
+              </div>
               <div>
                 <div
                   style={{
