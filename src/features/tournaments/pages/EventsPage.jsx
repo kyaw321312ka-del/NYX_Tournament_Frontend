@@ -29,6 +29,32 @@ function formatEntryFee(value) {
     : "Not specified";
 }
 
+function getPointFormatLabel(category) {
+  const scoringRules =
+    category.scoringRules ||
+    category.configuration?.scoringRules ||
+    category;
+  const pointsToWin = Number(scoringRules.pointsToWin);
+  const winningMargin = Number(scoringRules.winningMargin);
+  const maxPoints = Number(scoringRules.maxPoints);
+
+  if (
+    !Number.isFinite(pointsToWin) ||
+    !Number.isFinite(winningMargin) ||
+    !Number.isFinite(maxPoints)
+  ) {
+    return "Not specified";
+  }
+
+  if (pointsToWin === 21 && winningMargin === 2 && maxPoints === 30) {
+    return "Standard badminton (21 / 2 / 30)";
+  }
+  if (pointsToWin === 15 && winningMargin === 2 && maxPoints === 21) {
+    return "Short format (15 / 2 / 21)";
+  }
+  return `Custom (${pointsToWin} / ${winningMargin} / ${maxPoints})`;
+}
+
 export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -45,6 +71,7 @@ export default function Events({ tournament }) {
     entryFee: formatEntryFee(category.entryFee),
     eligibility: category.eligibilityCriteria || "Not specified",
     pointsPool: `${Number(category.pointsPool || 0).toLocaleString()} PTS`,
+    pointFormat: getPointFormatLabel(category),
     matchFormat: category.matchFormat || category.format || "Not specified",
     officialShuttle: [
       category.shuttleName,
@@ -224,7 +251,7 @@ export default function Events({ tournament }) {
                     letterSpacing: "0.5px",
                   }}
                 >
-                  ELIGIBILITY
+                  ELIGIBILITY CRITERIA
                 </div>
                 <div style={{ color: "#172033", fontWeight: "800" }}>
                   {cat.eligibility}
@@ -244,6 +271,22 @@ export default function Events({ tournament }) {
                 </div>
                 <div style={{ color: "#ae1236", fontWeight: "800" }}>
                   {cat.pointsPool}
+                </div>
+              </div>
+              <div>
+                <div
+                  style={{
+                    color: "#727987",
+                    fontWeight: "700",
+                    marginBottom: "3px",
+                    fontSize: "11px",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  POINT FORMAT
+                </div>
+                <div style={{ color: "#172033", fontWeight: "800" }}>
+                  {cat.pointFormat}
                 </div>
               </div>
               <div>
