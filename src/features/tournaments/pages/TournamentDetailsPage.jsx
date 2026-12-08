@@ -2290,41 +2290,49 @@ export default function TournamentDetailsPage() {
             </p>
           )}
 
-          {categories.map((cat, idx) => {
-            const seedOptions = [
-              "8 Seeded Positions",
-              "16 Seeded Positions",
-              "Unseeded",
-            ];
-            const isCustomSeed = !seedOptions.includes(cat.seeds);
-            const formatOptions = [
-              "Best of 3 games",
-              "Best of 5 games",
-              "Single game",
-            ];
-            const isCustomFormat = !formatOptions.includes(cat.format);
-            const drawConfiguration = resolveDrawConfiguration(
-              cat,
-              drawConfigurationOptions,
-            );
-            const categorySettingFields = [
-              ["entryFee", "Category Entry Fee (MMK)", "Uses default fee"],
-              ["pointsToWin", "Points to Win", "21"],
-              ["winningMargin", "Winning Margin", "2"],
-              ["maxPoints", "Maximum Points", "30"],
-              ["gamesToWin", "Games to Win", "2"],
-            ];
-            return (
-              <div
-                key={idx}
-                style={{
-                  backgroundColor: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "12px",
-                  padding: "24px",
-                  marginBottom: "24px",
-                }}
-              >
+          <div
+            style={{
+              maxHeight: "min(70vh, 640px)",
+              overflowY: "auto",
+              overscrollBehavior: "contain",
+              paddingRight: "6px",
+            }}
+          >
+            {categories.map((cat, idx) => {
+              const seedOptions = [
+                "8 Seeded Positions",
+                "16 Seeded Positions",
+                "Unseeded",
+              ];
+              const isCustomSeed = !seedOptions.includes(cat.seeds);
+              const formatOptions = [
+                "Best of 3 games",
+                "Best of 5 games",
+                "Single game",
+              ];
+              const isCustomFormat = !formatOptions.includes(cat.format);
+              const drawConfiguration = resolveDrawConfiguration(
+                cat,
+                drawConfigurationOptions,
+              );
+              const categorySettingFields = [
+                ["entryFee", "Category Entry Fee (MMK)", "Uses default fee"],
+                ["pointsToWin", "Points to Win", "21"],
+                ["winningMargin", "Winning Margin", "2"],
+                ["maxPoints", "Maximum Points", "30"],
+                ["gamesToWin", "Games to Win", "2"],
+              ];
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    backgroundColor: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    padding: "24px",
+                    marginBottom: "24px",
+                  }}
+                >
                 <div
                   style={{
                     display: "flex",
@@ -3158,10 +3166,11 @@ export default function TournamentDetailsPage() {
                   />
                 </div>
               </div>
-              {renderCategoryLeaderboard(cat, idx)}
-            </div>
-            );
-          })}
+                  {renderCategoryLeaderboard(cat, idx)}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Bottom Actions */}
