@@ -21,6 +21,14 @@ function getAgeGroupLabel(category) {
   return age == null ? name : `${name} (maximum age ${age})`;
 }
 
+function formatEntryFee(value) {
+  if (value == null || value === "") return "Not specified";
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? `${amount.toLocaleString()} MMK`
+    : "Not specified";
+}
+
 export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -34,10 +42,10 @@ export default function Events({ tournament }) {
     code: category.categoryCode,
     name: category.categoryName,
     ageGroup: getAgeGroupLabel(category),
-    entryFee: category.entryFee,
+    entryFee: formatEntryFee(category.entryFee),
     eligibility: category.eligibilityCriteria || "Not specified",
     pointsPool: `${Number(category.pointsPool || 0).toLocaleString()} PTS`,
-    matchFormat: category.matchFormat || "Not specified",
+    matchFormat: category.matchFormat || category.format || "Not specified",
     officialShuttle: [
       category.shuttleName,
       category.shuttleSpeed ? `Speed ${category.shuttleSpeed}` : "",
@@ -252,6 +260,22 @@ export default function Events({ tournament }) {
                 </div>
                 <div style={{ color: "#172033", fontWeight: "800" }}>
                   {cat.matchFormat}
+                </div>
+              </div>
+              <div>
+                <div
+                  style={{
+                    color: "#727987",
+                    fontWeight: "700",
+                    marginBottom: "3px",
+                    fontSize: "11px",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  CATEGORY ENTRY FEE (MMK)
+                </div>
+                <div style={{ color: "#172033", fontWeight: "800" }}>
+                  {cat.entryFee}
                 </div>
               </div>
               <div>
