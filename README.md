@@ -164,5 +164,8 @@ Configure these repository secrets in GitHub Actions before deploying:
 - `NAMECHEAP_DEPLOY_PATH`
 - `NAMECHEAP_PORT` (optional; defaults to SSH port 22)
 
-The transfer excludes `.htaccess` and does not use `rsync --delete`, preserving
-the existing `.htaccess` and unrelated hosting files.
+The deployment does not use `rsync --delete`. After transferring the build, it
+prepends an idempotent React-route fallback to the server's `.htaccess` while
+preserving its existing rules and other hosting files. The fallback serves
+`index.html` for client-side routes, but leaves API requests and existing files
+and directories untouched.

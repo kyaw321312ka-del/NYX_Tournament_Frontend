@@ -62,3 +62,52 @@ jobs:
             -e "ssh -p ${SSH_PORT:-22}" \
             dist/ \
             "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH%/}/"
+
+      - name: Configure React routes on Namecheap
+        env:
+          SSH_HOST: ${{ secrets.NAMECHEAP_HOST }}
+          SSH_USER: ${{ secrets.NAMECHEAP_USER }}
+          SSH_PORT: ${{ secrets.NAMECHEAP_PORT }}
+          DEPLOY_PATH: ${{ secrets.NAMECHEAP_DEPLOY_PATH }}
+        run: |
+          : "${SSH_HOST:?Missing SSH host}"
+          : "${SSH_USER:?Missing SSH user}"
+          : "${DEPLOY_PATH:?Missing deployment path}"
+
+          case "$DEPLOY_PATH" in
+            *"'"*|*$'\n'*)
+              echo "Deployment path cannot contain a quote or newline."
+              exit 1
+              ;;
+          esac
+
+          ssh -p "${SSH_PORT:-22}" "${SSH_USER}@${SSH_HOST}" \
+            "sh -s -- '${DEPLOY_PATH%/}'" <<'REMOTE'
+          set -eu
+
+          deploy_path=$1
+          htaccess="${deploy_path}/.htaccess"
+          temporary="${deploy_path}/.htaccess.nyx-tmp"
+          marker="# NYX React route fallback"
+
+          if [ -f "$htaccess" ] && grep -Fq "$marker" "$htaccess"; then
+            exit 0
+          fi
+
+          {
+            printf '%s\n' \
+              '<IfModule mod_rewrite.c>' \
+              'RewriteEngine On' \
+              '# NYX React route fallback' \
+              'RewriteRule ^api(?:/|$) - [L]' \
+              'RewriteCond %{REQUEST_FILENAME} !-f' \
+              'RewriteCond %{REQUEST_FILENAME} !-d' \
+              'RewriteRule ^ index.html [L]' \
+              '</IfModule>'
+            if [ -f "$htaccess" ]; then
+              cat "$htaccess"
+            fi
+          } > "$temporary"
+
+          mv "$temporary" "$htaccess"
+          REMOTE
