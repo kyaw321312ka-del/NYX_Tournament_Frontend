@@ -4,6 +4,7 @@ import {
   FormatListNumberedOutlined,
   LocationOnOutlined,
 } from "@mui/icons-material";
+import { getAgeGroupLabel } from "../utils/ageGroup";
 
 export default function Overview({ tournament }) {
   return (
@@ -167,73 +168,91 @@ export default function Overview({ tournament }) {
           </span>
         </div>
 
-        {(tournament.categories || []).map((category, categoryIndex) => (
-          <div
-            key={category.id || `${category.categoryCode}-${categoryIndex}`}
-            style={{
-              padding: "12px 0",
-              borderBottom:
-                categoryIndex === tournament.categories.length - 1
-                  ? "none"
-                  : "1px solid #f1f3f6",
-            }}
-          >
-            <h4 style={{ margin: "0 0 8px", color: "#172033" }}>
-              {category.categoryName} ({category.categoryCode})
-            </h4>
-            {(category.pointTiers || []).length === 0 ? (
-              <p style={{ margin: 0, color: "#727987" }}>
-                No leaderboard points configured.
+        <div
+          style={{
+            maxHeight: "min(60vh, 480px)",
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            paddingRight: "6px",
+          }}
+        >
+          {(tournament.categories || []).map((category, categoryIndex) => (
+            <div
+              key={category.id || `${category.categoryCode}-${categoryIndex}`}
+              style={{
+                padding: "12px 0",
+                borderBottom:
+                  categoryIndex === tournament.categories.length - 1
+                    ? "none"
+                    : "1px solid #f1f3f6",
+              }}
+            >
+              <h4 style={{ margin: "0 0 8px", color: "#172033" }}>
+                {category.categoryName} ({category.categoryCode})
+              </h4>
+              <p
+                style={{
+                  margin: "0 0 8px",
+                  color: "#727987",
+                  fontSize: "12px",
+                }}
+              >
+                Age group: {getAgeGroupLabel(category)}
               </p>
-            ) : (
-              category.pointTiers.map((tier, tierIndex) => (
-                <div
-                  key={tier.id || `${tier.position}-${tierIndex}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "10px 0",
-                    borderBottom:
-                      tierIndex === category.pointTiers.length - 1
-                        ? "none"
-                        : "1px solid #f1f3f6",
-                  }}
-                >
-                  <span
+              {(category.pointTiers || []).length === 0 ? (
+                <p style={{ margin: 0, color: "#727987" }}>
+                  No leaderboard points configured.
+                </p>
+              ) : (
+                category.pointTiers.map((tier, tierIndex) => (
+                  <div
+                    key={tier.id || `${tier.position}-${tierIndex}`}
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: "12px",
-                      fontSize: "14px",
-                      fontWeight: "700",
-                      color: "#172033",
+                      justifyContent: "space-between",
+                      padding: "10px 0",
+                      borderBottom:
+                        tierIndex === category.pointTiers.length - 1
+                          ? "none"
+                          : "1px solid #f1f3f6",
                     }}
                   >
-                    <EmojiEventsOutlined
-                      style={{ color: "#d97706", fontSize: 20 }}
-                    />
-                    {tier.label}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "15px",
-                      fontWeight: "900",
-                      color: "#ae1236",
-                    }}
-                  >
-                    {Number(tier.points || 0).toLocaleString()} PTS
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        ))}
-        {(tournament.categories || []).length === 0 && (
-          <p style={{ color: "#727987" }}>
-            No leaderboard points are configured.
-          </p>
-        )}
+                    <span
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "12px",
+                        fontSize: "14px",
+                        fontWeight: "700",
+                        color: "#172033",
+                      }}
+                    >
+                      <EmojiEventsOutlined
+                        style={{ color: "#d97706", fontSize: 20 }}
+                      />
+                      {tier.label}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "15px",
+                        fontWeight: "900",
+                        color: "#ae1236",
+                      }}
+                    >
+                      {Number(tier.points || 0).toLocaleString()} PTS
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          ))}
+          {(tournament.categories || []).length === 0 && (
+            <p style={{ color: "#727987" }}>
+              No leaderboard points are configured.
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Included Categories & Draw Caps */}

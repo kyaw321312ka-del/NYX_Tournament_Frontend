@@ -1,25 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { FormatListNumberedOutlined } from "@mui/icons-material";
 import { useAuth } from "../../auth/hooks/useAuth";
-
-function getAgeGroupLabel(category) {
-  const ageGroup = category.ageGroup;
-  const name =
-    (typeof ageGroup === "object" && ageGroup
-      ? ageGroup.name || ageGroup.ageGroupName
-      : typeof ageGroup === "string" && !/^\d+$/.test(ageGroup)
-        ? ageGroup
-        : null) ||
-    category.ageGroupName ||
-    category.ageGroupLabel;
-  const age =
-    typeof ageGroup === "object" && ageGroup
-      ? ageGroup.age ?? ageGroup.maximumAge
-      : category.maximumAge;
-
-  if (!name) return "Open / no age limit";
-  return age == null ? name : `${name} (maximum age ${age})`;
-}
+import { getAgeGroupLabel } from "../utils/ageGroup";
 
 function formatEntryFee(value) {
   if (value == null || value === "") return "Not specified";
@@ -55,6 +37,15 @@ function getPointFormatLabel(category) {
   return `Custom (${pointsToWin} / ${winningMargin} / ${maxPoints})`;
 }
 
+function getCategoryPointTiers(category) {
+  if (!Array.isArray(category.pointTiers)) return [];
+  return [...category.pointTiers].sort((first, second) => {
+    const firstPosition = Number(first.position) || 0;
+    const secondPosition = Number(second.position) || 0;
+    return firstPosition - secondPosition;
+  });
+}
+
 export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -72,6 +63,7 @@ export default function Events({ tournament }) {
     eligibility: category.eligibilityCriteria || "Not specified",
     pointsPool: `${Number(category.pointsPool || 0).toLocaleString()} PTS`,
     pointFormat: getPointFormatLabel(category),
+    pointTiers: getCategoryPointTiers(category),
     matchFormat: category.matchFormat || category.format || "Not specified",
     officialShuttle: [
       category.shuttleName,
@@ -166,7 +158,17 @@ export default function Events({ tournament }) {
       </div>
 
       {/* Categories Cards List */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "18px",
+          maxHeight: "min(70vh, 640px)",
+          overflowY: "auto",
+          overscrollBehavior: "contain",
+          paddingRight: "6px",
+        }}
+      >
         {categoriesList.length === 0 ? (
           <p style={{ color: "#727987" }}>
             No categories are configured for this tournament.
@@ -288,6 +290,57 @@ export default function Events({ tournament }) {
                 <div style={{ color: "#172033", fontWeight: "800" }}>
                   {cat.pointFormat}
                 </div>
+              </div>
+              <div>
+                <div
+                  style={{
+                    color: "#727987",
+                    fontWeight: "700",
+                    marginBottom: "7px",
+                    fontSize: "11px",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  CATEGORY POINT TIERS
+                </div>
+                {cat.pointTiers.length === 0 ? (
+                  <div style={{ color: "#64748b", fontWeight: 600 }}>
+                    No point tiers configured
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gap: "5px" }}>
+                    {cat.pointTiers.map((tier, tierIndex) => {
+                      const points =
+                        tier.points == null || tier.points === ""
+                          ? Number.NaN
+                          : Number(tier.points);
+                      return (
+                        <div
+                          key={
+                            tier.id ??
+                            `${tier.position ?? tierIndex}-${tier.label || tier.place || ""}`
+                          }
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: "12px",
+                            color: "#172033",
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span>
+                            {tier.label || tier.place || `Place ${tierIndex + 1}`}
+                          </span>
+                          <span>
+                            {Number.isFinite(points)
+                              ? `${points.toLocaleString()} PTS`
+                              : "Not specified"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               <div>
                 <div
