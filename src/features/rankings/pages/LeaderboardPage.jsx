@@ -22,6 +22,7 @@ export default function WebLeaderboard() {
   const [loadingTournaments, setLoadingTournaments] = useState(true);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [categoryNotFinalized, setCategoryNotFinalized] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   const dropdownRef = useRef(null);
@@ -86,6 +87,7 @@ export default function WebLeaderboard() {
     async function loadLeaderboard() {
       setLoadingLeaderboard(true);
       setLoadError("");
+      setCategoryNotFinalized(false);
       try {
         const data =
           viewMode === "overall"
@@ -93,7 +95,12 @@ export default function WebLeaderboard() {
             : await getCategoryLeaderboard(selectedCategoryId, {
                 authenticated: false,
               });
-        if (!cancelled) setLeaderboardData(data);
+        if (!cancelled) {
+          setLeaderboardData(data);
+          setCategoryNotFinalized(
+            viewMode === "category" && data.available === false,
+          );
+        }
       } catch (requestError) {
         if (!cancelled) {
           setLoadError(
@@ -754,6 +761,8 @@ export default function WebLeaderboard() {
             <span className="season-sub">
               {viewMode === "overall"
                 ? "Points accumulated from all finalized tournament categories"
+                : categoryNotFinalized
+                  ? "Results are not finalized yet"
                 : leaderboardData?.finalizedAt
                 ? `Finalized ${new Date(leaderboardData.finalizedAt).toLocaleDateString()} · Draw v${leaderboardData.drawVersion}`
                 : "Finalized category standings"}
@@ -942,6 +951,8 @@ export default function WebLeaderboard() {
                         ? entries.length === 0
                           ? "No ranking points have been awarded yet."
                           : "No players match your search."
+                        : categoryNotFinalized
+                          ? "This draw has been published, but results are not finalized yet. The leaderboard will be available once results are finalized."
                         : !selectedCategoryId
                           ? "Select a tournament category to see its leaderboard."
                           : entries.length === 0

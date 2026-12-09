@@ -27,7 +27,7 @@ export async function apiAssetRequest(assetPath) {
   const headers = new Headers();
   const token = getAccessToken();
   if (!token) {
-    throw new Error("Admin authentication is required. Sign in again.");
+    throw new Error("Sign in to load this protected asset.");
   }
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);

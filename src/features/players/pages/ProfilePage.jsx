@@ -17,7 +17,10 @@ import ImageRoundedIcon from "@mui/icons-material/ImageRounded";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { resolveApiAssetUrl } from "../../../core/api/apiClient";
+import {
+  apiAssetRequest,
+  resolveApiAssetUrl,
+} from "../../../core/api/apiClient";
 import { getTournamentCategories } from "../../tournaments/api/tournamentApi";
 import { updateCurrentUser } from "../../auth/api/authApi";
 import {
@@ -87,6 +90,8 @@ export default function Profile() {
   const { session, refreshUser, signOut } = useAuth();
   const user = session?.user;
   const isAuthenticated = Boolean(session?.token);
+  const totalRankingPoints = Number(user?.points);
+  const rankingPosition = Number(user?.rankingPosition);
   const [loading, setLoading] = useState(true);
 
   const initialPlayer = {
@@ -160,6 +165,8 @@ export default function Profile() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState(null);
+  const [paymentProofLoadingId, setPaymentProofLoadingId] = useState(null);
+  const [paymentProofError, setPaymentProofError] = useState("");
   const [sentInvitations, setSentInvitations] = useState([]);
   const [receivedInvitations, setReceivedInvitations] = useState([]);
   const [sentInvitationPage, setSentInvitationPage] = useState(1);
@@ -182,6 +189,12 @@ export default function Profile() {
   const [invitationMessage, setInvitationMessage] = useState("");
   const [invitationMessageIsError, setInvitationMessageIsError] =
     useState(false);
+
+  useEffect(() => {
+    const file = selectedDocument?.file;
+    if (!file?.startsWith("blob:")) return undefined;
+    return () => URL.revokeObjectURL(file);
+  }, [selectedDocument?.file]);
 
   useEffect(() => {
     let cancelled = false;
@@ -361,6 +374,28 @@ export default function Profile() {
       cancelled = true;
     };
   }, [isAuthenticated, paymentPage]);
+
+  const handleViewPaymentSlip = async (slip) => {
+    setPaymentProofLoadingId(slip.id);
+    setPaymentProofError("");
+    try {
+      const proof = await apiAssetRequest(
+        `/api/payments/${encodeURIComponent(slip.id)}/proof`,
+      );
+      setSelectedDocument({
+        title: `Payment Slip (${slip.paymentMethodName})`,
+        file: URL.createObjectURL(proof),
+      });
+    } catch (error) {
+      setPaymentProofError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load payment proof.",
+      );
+    } finally {
+      setPaymentProofLoadingId(null);
+    }
+  };
 
   const handleInvitationAction = async (invitation, action) => {
     setInvitationActionId(invitation.id);
@@ -889,8 +924,10 @@ export default function Profile() {
                 gap: "5px",
               }}
             >
-              <EmojiEventsRoundedIcon style={{ fontSize: "15px" }} /> Rank #1
-              Global
+              <EmojiEventsRoundedIcon style={{ fontSize: "15px" }} />
+              {Number.isInteger(rankingPosition) && rankingPosition > 0
+                ? `Rank #${rankingPosition} Global`
+                : "Unranked Global"}
             </div>
             <div
               style={{
@@ -943,6 +980,19 @@ export default function Profile() {
               boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
             }}
           >
+            <div
+              style={{
+                fontSize: "24px",
+                fontWeight: "900",
+                color: "#172033",
+                lineHeight: 1.2,
+                marginBottom: "6px",
+              }}
+            >
+              {Number.isFinite(totalRankingPoints)
+                ? totalRankingPoints.toLocaleString()
+                : "0"}
+            </div>
             <div
               style={{
                 fontSize: "10.5px",
@@ -2196,6 +2246,11 @@ export default function Profile() {
           <div
             style={{ display: "flex", flexDirection: "column", gap: "10px" }}
           >
+            {paymentProofError && (
+              <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>
+                {paymentProofError}
+              </p>
+            )}
             {paymentsLoading ? (
               <p role="status">Loading payment history...</p>
             ) : paymentsError ? (
@@ -2217,6 +2272,10 @@ export default function Profile() {
                 const amount = Number.isFinite(numericAmount)
                   ? numericAmount.toLocaleString()
                   : slip.amount;
+                const rejectionReason =
+                  typeof slip.rejectionReason === "string"
+                    ? slip.rejectionReason.trim()
+                    : "";
 
                 return (
                   <div
@@ -2320,12 +2379,8 @@ export default function Profile() {
                       {slip.proofImageUrl && (
                         <button
                           type="button"
-                          onClick={() =>
-                            setSelectedDocument({
-                              title: `Payment Slip (${slip.paymentMethodName})`,
-                              file: resolveApiAssetUrl(slip.proofImageUrl),
-                            })
-                          }
+                          onClick={() => handleViewPaymentSlip(slip)}
+                          disabled={paymentProofLoadingId === slip.id}
                           style={{
                             background: "#172033",
                             color: "#fff",
@@ -2334,19 +2389,43 @@ export default function Profile() {
                             borderRadius: "8px",
                             fontSize: "11.5px",
                             fontWeight: "800",
-                            cursor: "pointer",
+                            cursor:
+                              paymentProofLoadingId === slip.id
+                                ? "wait"
+                                : "pointer",
                             display: "flex",
                             alignItems: "center",
                             gap: "4px",
                           }}
                         >
-                          View Slip{" "}
+                          {paymentProofLoadingId === slip.id
+                            ? "Loading Slip..."
+                            : "View Slip"}{" "}
                           <OpenInNewRoundedIcon
                             style={{ fontSize: "13px" }}
                           />
                         </button>
                       )}
                     </div>
+                    {status === "rejected" && (
+                      <div
+                        role="note"
+                        style={{
+                          flex: "1 1 100%",
+                          padding: "10px 12px",
+                          borderRadius: "8px",
+                          background: "#fef2f2",
+                          border: "1px solid #fecaca",
+                          color: "#991b1b",
+                          fontSize: "12px",
+                          lineHeight: 1.5,
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        <strong>Rejection reason:</strong>{" "}
+                        {rejectionReason || "No reason was provided."}
+                      </div>
+                    )}
                   </div>
                 );
               })

@@ -43,6 +43,7 @@ export async function getCategoryLeaderboard(
   if (
     response?.success !== true ||
     !data ||
+    typeof data.available !== "boolean" ||
     !Array.isArray(data.entries) ||
     data.entries.some(
       (entry) =>
