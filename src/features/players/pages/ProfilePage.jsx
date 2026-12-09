@@ -10,7 +10,6 @@ import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SaveRoundedIcon from "@mui/icons-material/SaveRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
-import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import SportsTennisRoundedIcon from "@mui/icons-material/SportsTennisRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
@@ -77,33 +76,6 @@ function mapUserCategories(userCategories, options) {
       : selected;
   });
 }
-
-const tournaments = [
-  {
-    name: "Mandalay Open 2026",
-    date: "Oct 12, 2026",
-    category: "U-15 Singles",
-    result: "CHAMPION",
-    points: "+1,200",
-    status: "champion",
-  },
-  {
-    name: "Yangon Super Series",
-    date: "Aug 20, 2026",
-    category: "U-13 Doubles",
-    result: "RUNNER-UP",
-    points: "+950",
-    status: "runner",
-  },
-  {
-    name: "Bago National Cup",
-    date: "May 15, 2026",
-    category: "U-13 Singles",
-    result: "SEMI-FINALIST",
-    points: "+750",
-    status: "semi",
-  },
-];
 
 function formatInvitationExpiry(value) {
   const date = new Date(value);
@@ -971,11 +943,6 @@ export default function Profile() {
               boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
             }}
           >
-            <div
-              style={{ fontSize: "20px", fontWeight: "900", color: "#172033" }}
-            >
-              4,850
-            </div>
             <div
               style={{
                 fontSize: "10.5px",
@@ -2437,143 +2404,6 @@ export default function Profile() {
               </button>
             </div>
           )}
-        </div>
-
-        {/* SECTION E: Past Tournament History & Earned Points */}
-        <div
-          style={{
-            background: "#fff",
-            border: "1px solid #eef0f3",
-            borderRadius: "16px",
-            padding: "20px 16px",
-            boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
-            boxSizing: "border-box",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              marginBottom: "16px",
-              flexWrap: "wrap",
-              gap: "8px",
-            }}
-          >
-            <div>
-              <h2
-                style={{
-                  fontSize: "16px",
-                  fontWeight: "900",
-                  color: "#172033",
-                  margin: "0 0 3px",
-                }}
-              >
-                E. Past Tournament History & Earned Points
-              </h2>
-              <p
-                style={{
-                  fontSize: "12px",
-                  color: "#64748b",
-                  margin: 0,
-                  fontWeight: "600",
-                }}
-              >
-                Official BWF Grade 2 Sanctioned Circuits & Results
-              </p>
-            </div>
-            <span
-              style={{
-                background: "#f8f9fa",
-                border: "1px solid #cbd5e1",
-                padding: "5px 10px",
-                borderRadius: "8px",
-                fontSize: "11px",
-                fontWeight: "800",
-                color: "#334155",
-                display: "flex",
-                alignItems: "center",
-                gap: "5px",
-              }}
-            >
-              <CalendarMonthRoundedIcon
-                style={{ fontSize: "15px", color: "#ae1236" }}
-              />{" "}
-              Season 2026
-            </span>
-          </div>
-
-          <div style={{ width: "100%", overflowX: "auto" }}>
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                textAlign: "left",
-                minWidth: "600px",
-              }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    borderBottom: "2px solid #eef0f3",
-                    color: "#64748b",
-                    fontSize: "10.5px",
-                    fontWeight: "900",
-                  }}
-                >
-                  <th style={{ padding: "10px" }}>TOURNAMENT NAME</th>
-                  <th style={{ padding: "10px" }}>EVENT DATE</th>
-                  <th style={{ padding: "10px" }}>CATEGORY</th>
-                  <th style={{ padding: "10px" }}>RESULT</th>
-                  <th style={{ padding: "10px" }}>POINTS EARNED</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tournaments.map((t, i) => (
-                  <tr
-                    key={i}
-                    style={{
-                      borderBottom: "1px solid #f1f5f9",
-                      fontSize: "12px",
-                      fontWeight: "700",
-                      color: "#172033",
-                    }}
-                  >
-                    <td style={{ padding: "12px 10px" }}>{t.name}</td>
-                    <td style={{ padding: "12px 10px", color: "#64748b" }}>
-                      {t.date}
-                    </td>
-                    <td style={{ padding: "12px 10px" }}>{t.category}</td>
-                    <td style={{ padding: "12px 10px" }}>
-                      <span
-                        style={{
-                          background:
-                            t.status === "champion" ? "#e7f7ee" : "#f1f5f9",
-                          color:
-                            t.status === "champion" ? "#21865b" : "#475569",
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          fontSize: "10.5px",
-                          fontWeight: "900",
-                        }}
-                      >
-                        {t.result}
-                      </span>
-                    </td>
-                    <td
-                      style={{
-                        padding: "12px 10px",
-                        color: "#ae1236",
-                        fontWeight: "900",
-                      }}
-                    >
-                      {t.points} PTS
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
 
         {/* Account Bottom Actions (Password & Logout) */}
