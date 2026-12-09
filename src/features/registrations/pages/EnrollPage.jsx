@@ -379,9 +379,13 @@ export default function Enroll() {
       setShowSuccessModal(true);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to submit enrollment payment. You can retry without creating another registration.",
+        error?.status === 409
+          ? registrationPaymentStatus === "submitted"
+            ? "Your payment proof has already been submitted and is awaiting review. Please wait for the administrator's decision."
+            : "This payment couldn't be submitted because the registration or payment status has changed. Refresh the page and check the latest status before trying again."
+          : error instanceof Error
+            ? error.message
+            : "Unable to submit enrollment payment. You can retry without creating another registration.",
       );
       setShowErrorModal(true);
     } finally {
