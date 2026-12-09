@@ -5,7 +5,10 @@ import {
   KeyboardArrowDownRounded,
   FileDownloadRounded,
 } from "@mui/icons-material";
-import { getCategoryLeaderboard } from "../api/rankingApi";
+import {
+  getCategoryLeaderboard,
+  getOverallLeaderboard,
+} from "../api/rankingApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
 
 export default function WebLeaderboard() {
@@ -13,6 +16,7 @@ export default function WebLeaderboard() {
   const [tournaments, setTournaments] = useState([]);
   const [selectedTournamentId, setSelectedTournamentId] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [viewMode, setViewMode] = useState("category");
   const [leaderboardData, setLeaderboardData] = useState(null);
   const [showTourneyDropdown, setShowTourneyDropdown] = useState(false);
   const [loadingTournaments, setLoadingTournaments] = useState(true);
@@ -76,16 +80,19 @@ export default function WebLeaderboard() {
   }, [reloadKey]);
 
   useEffect(() => {
-    if (!selectedCategoryId) return undefined;
+    if (viewMode === "category" && !selectedCategoryId) return undefined;
 
     let cancelled = false;
     async function loadLeaderboard() {
       setLoadingLeaderboard(true);
       setLoadError("");
       try {
-        const data = await getCategoryLeaderboard(selectedCategoryId, {
-          authenticated: false,
-        });
+        const data =
+          viewMode === "overall"
+            ? await getOverallLeaderboard({ authenticated: false })
+            : await getCategoryLeaderboard(selectedCategoryId, {
+                authenticated: false,
+              });
         if (!cancelled) setLeaderboardData(data);
       } catch (requestError) {
         if (!cancelled) {
@@ -105,7 +112,7 @@ export default function WebLeaderboard() {
     return () => {
       cancelled = true;
     };
-  }, [selectedCategoryId, reloadKey]);
+  }, [selectedCategoryId, viewMode, reloadKey]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -127,12 +134,18 @@ export default function WebLeaderboard() {
     (category) => String(category.id) === String(selectedCategoryId),
   );
   const entries = useMemo(
-    () =>
-      String(leaderboardData?.tournamentCategoryId) ===
-      String(selectedCategoryId)
+    () => {
+      if (viewMode === "overall") {
+        return leaderboardData?.scope === "overall"
+          ? leaderboardData.entries
+          : [];
+      }
+      return String(leaderboardData?.tournamentCategoryId) ===
+        String(selectedCategoryId)
         ? leaderboardData.entries
-        : [],
-    [leaderboardData, selectedCategoryId],
+        : [];
+    },
+    [leaderboardData, selectedCategoryId, viewMode],
   );
 
   const filteredPlayers = useMemo(() => {
@@ -142,8 +155,8 @@ export default function WebLeaderboard() {
         if (!query) return true;
         return (
           entry.player.name.toLowerCase().includes(query) ||
-          String(entry.registrationId).includes(query) ||
-          entry.label.toLowerCase().includes(query)
+          String(entry.registrationId ?? "").includes(query) ||
+          String(entry.label ?? "").toLowerCase().includes(query)
         );
       })
       .sort(
@@ -162,6 +175,7 @@ export default function WebLeaderboard() {
     );
     setSelectedTournamentId(String(tournament.id));
     setSelectedCategoryId(String(firstCategory?.id ?? ""));
+    setViewMode("category");
     setLeaderboardData(null);
     setSearchQuery("");
     setShowTourneyDropdown(false);
@@ -169,13 +183,19 @@ export default function WebLeaderboard() {
 
   function handleExportCsv() {
     const rows = [
-      ["Position", "Registration ID", "Player", "Award", "Points"],
+      viewMode === "overall"
+        ? ["Position", "Player", "Awards", "Total Points"]
+        : ["Position", "Registration ID", "Player", "Award", "Points"],
       ...filteredPlayers.map((entry) => [
         entry.position,
-        entry.registrationId,
-        entry.player.name,
-        entry.label,
-        entry.points,
+        ...(viewMode === "overall"
+          ? [entry.player.name, entry.awardCount, entry.points]
+          : [
+              entry.registrationId,
+              entry.player.name,
+              entry.label,
+              entry.points,
+            ]),
       ]),
     ];
     const csv = rows
@@ -188,7 +208,10 @@ export default function WebLeaderboard() {
     );
     const link = document.createElement("a");
     link.href = downloadUrl;
-    link.download = `leaderboard-category-${selectedCategoryId}.csv`;
+    link.download =
+      viewMode === "overall"
+        ? "leaderboard-overall.csv"
+        : `leaderboard-category-${selectedCategoryId}.csv`;
     link.click();
     URL.revokeObjectURL(downloadUrl);
   }
@@ -622,6 +645,9 @@ export default function WebLeaderboard() {
         @media (max-width: 900px) {
           .podium-grid { grid-template-columns: 1fr; align-items: stretch; }
           .podium-card-first { transform: none; }
+          .podium-card-rank-1 { order: 1; }
+          .podium-card-rank-2 { order: 2; }
+          .podium-card-rank-3 { order: 3; }
           .leaderboard-top-controls { grid-template-columns: 1fr; }
           .rank-row-item { grid-template-columns: 50px 1.5fr 80px; }
           .col-record { display: none; }
@@ -644,7 +670,8 @@ export default function WebLeaderboard() {
               />
             </div>
 
-            <div className="tourney-filter-wrap" ref={dropdownRef}>
+            {viewMode === "category" && (
+              <div className="tourney-filter-wrap" ref={dropdownRef}>
               <button
                 className="tourney-dropdown-btn"
                 type="button"
@@ -675,7 +702,8 @@ export default function WebLeaderboard() {
                   ))}
                 </div>
               )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Category Tabs */}
@@ -683,12 +711,25 @@ export default function WebLeaderboard() {
             className="category-tabs-row"
             aria-label="Leaderboard categories"
           >
+            <button
+              type="button"
+              className={`cat-tab-btn ${viewMode === "overall" ? "cat-tab-active" : ""}`}
+              aria-pressed={viewMode === "overall"}
+              onClick={() => {
+                setViewMode("overall");
+                setLeaderboardData(null);
+                setSearchQuery("");
+              }}
+            >
+              Overall
+            </button>
             {tournamentCategories.map((category) => (
               <button
                 key={category.id}
                 type="button"
-                className={`cat-tab-btn ${String(selectedCategoryId) === String(category.id) ? "cat-tab-active" : ""}`}
+                className={`cat-tab-btn ${viewMode === "category" && String(selectedCategoryId) === String(category.id) ? "cat-tab-active" : ""}`}
                 onClick={() => {
+                  setViewMode("category");
                   setSelectedCategoryId(String(category.id));
                   setLeaderboardData(null);
                 }}
@@ -702,13 +743,18 @@ export default function WebLeaderboard() {
           <div className="season-header-box">
             <div className="season-title-wrap">
               <EmojiEventsRounded />
-              {selectedTournament?.title || "Tournament"} ·{" "}
-              {selectedCategory?.categoryName ||
-                selectedCategory?.name ||
-                "Leaderboard"}
+              {viewMode === "overall"
+                ? "Overall Player Rankings"
+                : `${selectedTournament?.title || "Tournament"} · ${
+                    selectedCategory?.categoryName ||
+                    selectedCategory?.name ||
+                    "Leaderboard"
+                  }`}
             </div>
             <span className="season-sub">
-              {leaderboardData?.finalizedAt
+              {viewMode === "overall"
+                ? "Points accumulated from all finalized tournament categories"
+                : leaderboardData?.finalizedAt
                 ? `Finalized ${new Date(leaderboardData.finalizedAt).toLocaleDateString()} · Draw v${leaderboardData.drawVersion}`
                 : "Finalized category standings"}
             </span>
@@ -728,14 +774,17 @@ export default function WebLeaderboard() {
           )}
           {(loadingTournaments || loadingLeaderboard) && (
             <div className="empty-ranking" role="status">
-              {loadingTournaments
+              {loadingTournaments && viewMode === "category"
                 ? "Loading tournaments…"
-                : "Loading category leaderboard…"}
+                : viewMode === "overall"
+                  ? "Loading overall leaderboard…"
+                  : "Loading category leaderboard…"}
             </div>
           )}
           {!loadingTournaments &&
             !loadingLeaderboard &&
             !loadError &&
+            viewMode === "category" &&
             tournaments.length === 0 && (
               <div className="empty-ranking">
                 No published tournament categories are available.
@@ -758,13 +807,14 @@ export default function WebLeaderboard() {
                     .toUpperCase();
                   return (
                     <div
-                      key={entry.registrationId}
-                      className={`podium-card ${rank === 1 ? "podium-card-first" : ""}`}
+                      key={entry.registrationId ?? entry.player.id}
+                      className={`podium-card podium-card-rank-${rank} ${rank === 1 ? "podium-card-first" : ""}`}
                     >
                       <span
                         className={`rank-badge-pill ${rank === 1 ? "badge-first" : rank === 2 ? "badge-second" : "badge-third"}`}
                       >
-                        {medal} #{rank} {entry.label}
+                        {medal} #{rank}{" "}
+                        {viewMode === "overall" ? "Overall" : entry.label}
                       </span>
                       <div
                         className={`avatar-img ${rank === 1 ? "avatar-img-first" : ""}`}
@@ -777,10 +827,16 @@ export default function WebLeaderboard() {
                         {entry.player.name}
                       </div>
                       <div className="player-podium-org">
-                        Registration #{entry.registrationId}
+                        {viewMode === "overall"
+                          ? `${entry.awardCount} ranking award${entry.awardCount === 1 ? "" : "s"}`
+                          : `Registration #${entry.registrationId}`}
                       </div>
                       <div className="podium-stats-box">
-                        Award: <b>{entry.label}</b>
+                        {viewMode === "overall" ? (
+                          <>Accumulated <b>all categories</b></>
+                        ) : (
+                          <>Award: <b>{entry.label}</b></>
+                        )}
                       </div>
                       <div className="podium-pts">
                         {Number(entry.points).toLocaleString()}
@@ -796,10 +852,13 @@ export default function WebLeaderboard() {
           <div className="rankings-card-box">
             <div className="rankings-table-header">
               <div className="rankings-table-title">
-                {selectedCategory?.categoryName ||
-                  selectedCategory?.name ||
-                  "Category"}{" "}
-                Standings
+                {viewMode === "overall"
+                  ? "Overall Standings"
+                  : `${
+                      selectedCategory?.categoryName ||
+                      selectedCategory?.name ||
+                      "Category"
+                    } Standings`}
               </div>
               <button
                 className="export-csv-btn"
@@ -817,7 +876,7 @@ export default function WebLeaderboard() {
                 remainingPlayers.map((player) => (
                   <div
                     className="rank-row-item"
-                    key={player.registrationId}
+                    key={player.registrationId ?? player.player.id}
                   >
                     <div className="col-rank">
                       <span
@@ -854,13 +913,17 @@ export default function WebLeaderboard() {
                             {player.player.name}
                           </div>
                           <div className="row-player-org">
-                            Registration #{player.registrationId}
+                            {viewMode === "overall"
+                              ? `${player.awardCount} ranking award${player.awardCount === 1 ? "" : "s"}`
+                              : `Registration #${player.registrationId}`}
                           </div>
                       </div>
                     </div>
 
                     <div className="col-record">
-                        {player.label}
+                      {viewMode === "overall"
+                        ? `${player.awardCount} award${player.awardCount === 1 ? "" : "s"}`
+                        : player.label}
                     </div>
 
                     <div className="col-pts">
@@ -874,7 +937,11 @@ export default function WebLeaderboard() {
                   {loadError
                     ? "The leaderboard could not be loaded."
                     : loadingTournaments || loadingLeaderboard
-                        ? "Loading leaderboard…"
+                      ? "Loading leaderboard…"
+                      : viewMode === "overall"
+                        ? entries.length === 0
+                          ? "No ranking points have been awarded yet."
+                          : "No players match your search."
                         : !selectedCategoryId
                           ? "Select a tournament category to see its leaderboard."
                           : entries.length === 0
