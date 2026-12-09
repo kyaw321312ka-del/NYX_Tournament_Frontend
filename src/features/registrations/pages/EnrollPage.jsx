@@ -50,6 +50,13 @@ export default function Enroll() {
   const [partnerEmail, setPartnerEmail] = useState("");
   const [partnerInvitation, setPartnerInvitation] = useState(null);
   const [registrationId, setRegistrationId] = useState(null);
+  const [registrationStatus, setRegistrationStatus] = useState("");
+  const [registrationPaymentStatus, setRegistrationPaymentStatus] = useState("");
+  const [registrationLookupLoading, setRegistrationLookupLoading] =
+    useState(false);
+  const [registrationLookupError, setRegistrationLookupError] = useState("");
+  const [existingRegistrationMessage, setExistingRegistrationMessage] =
+    useState("");
   const [partnerStatusMessage, setPartnerStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -99,6 +106,78 @@ export default function Enroll() {
 
   const currentPayment =
     paymentMethods.find((method) => method.id === selectedGateway) || null;
+
+  useEffect(() => {
+    if (
+      !session?.user?.id ||
+      tournamentCategoryId == null ||
+      isDoublesCategory
+    ) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    async function findExistingRegistration() {
+      setRegistrationLookupLoading(true);
+      setRegistrationLookupError("");
+      try {
+        const registrations = await getMyRegistrations({ pageSize: 100 });
+        if (cancelled) return;
+
+        const registration = registrations.find(
+          (item) =>
+            String(item.tournamentCategoryId) ===
+              String(tournamentCategoryId) &&
+            ["pending", "confirmed"].includes(
+              (item.status?.name || "").toLowerCase(),
+            ),
+        );
+
+        if (!registration) return;
+
+        const status = (registration.status?.name || "").toLowerCase();
+        const paymentStatus = (
+          registration.payments?.[0]?.status || ""
+        ).toLowerCase();
+        setRegistrationId(registration.id);
+        setRegistrationStatus(status);
+        setRegistrationPaymentStatus(paymentStatus);
+
+        if (status === "confirmed" || ["paid", "approved", "verified"].includes(paymentStatus)) {
+          setExistingRegistrationMessage(
+            `Registration #${registration.id} is already confirmed.`,
+          );
+        } else if (paymentStatus === "submitted") {
+          setExistingRegistrationMessage(
+            `Payment for registration #${registration.id} is awaiting review. Please wait for the administrator's decision.`,
+          );
+        } else if (paymentStatus === "rejected") {
+          setExistingRegistrationMessage(
+            `Your previous payment was rejected. Submit new payment proof for registration #${registration.id}; do not create another registration.`,
+          );
+        } else {
+          setExistingRegistrationMessage(
+            `Registration #${registration.id} already exists. Complete payment for this registration below.`,
+          );
+        }
+      } catch (error) {
+        if (cancelled) return;
+        setRegistrationLookupError(
+          error instanceof Error
+            ? error.message
+            : "Unable to check for an existing registration.",
+        );
+      } finally {
+        if (!cancelled) setRegistrationLookupLoading(false);
+      }
+    }
+
+    findExistingRegistration();
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id, tournamentCategoryId, isDoublesCategory]);
 
   const handleCopy = async () => {
     if (!currentPayment) {
@@ -193,6 +272,29 @@ export default function Enroll() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) {
+      return;
+    }
+
+    if (registrationLookupLoading) {
+      return;
+    }
+
+    if (registrationLookupError) {
+      setErrorMessage(
+        `Unable to verify your existing registration. Please reload and try again. ${registrationLookupError}`,
+      );
+      setShowErrorModal(true);
+      return;
+    }
+
+    if (
+      registrationStatus === "confirmed" ||
+      ["submitted", "paid", "approved", "verified"].includes(
+        registrationPaymentStatus,
+      )
+    ) {
+      setErrorMessage(existingRegistrationMessage);
+      setShowErrorModal(true);
       return;
     }
 
@@ -423,7 +525,9 @@ export default function Enroll() {
                   }}
                 >
                   {registrationId == null
-                    ? "Registration pending"
+                    ? registrationLookupLoading
+                      ? "Checking registration"
+                      : "Registration pending"
                     : `Registration ID: ${registrationId}`}
                 </span>
               </div>
@@ -530,6 +634,29 @@ export default function Enroll() {
                   </div>
                 </div>
               </div>
+
+              {existingRegistrationMessage && (
+                <p
+                  role="status"
+                  style={{
+                    margin: "12px 0 0",
+                    color:
+                      registrationPaymentStatus === "rejected"
+                        ? "#92400e"
+                        : "#166534",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                  }}
+                >
+                  {existingRegistrationMessage}
+                </p>
+              )}
+              {registrationLookupError && (
+                <p role="alert" style={{ color: "#b91c1c", fontSize: "12px" }}>
+                  Unable to check your existing registration. Reload this page
+                  before submitting payment.
+                </p>
+              )}
 
               {/* Doubles Partner Invitation */}
               {isDoublesCategory && (
@@ -1077,7 +1204,15 @@ export default function Enroll() {
             {/* Confirm & Submit Button */}
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={
+                isSubmitting ||
+                registrationLookupLoading ||
+                Boolean(registrationLookupError) ||
+                registrationStatus === "confirmed" ||
+                ["submitted", "paid", "approved", "verified"].includes(
+                  registrationPaymentStatus,
+                )
+              }
               style={{
                 background: "#ae1236",
                 color: "#fff",
@@ -1086,8 +1221,20 @@ export default function Enroll() {
                 minHeight: "52px",
                 fontSize: "14.5px",
                 fontWeight: "900",
-                cursor: isSubmitting ? "wait" : "pointer",
-                opacity: isSubmitting ? 0.7 : 1,
+                cursor:
+                  isSubmitting || registrationLookupLoading
+                    ? "wait"
+                    : "pointer",
+                opacity:
+                  isSubmitting ||
+                  registrationLookupLoading ||
+                  Boolean(registrationLookupError) ||
+                  registrationStatus === "confirmed" ||
+                  ["submitted", "paid", "approved", "verified"].includes(
+                    registrationPaymentStatus,
+                  )
+                    ? 0.7
+                    : 1,
                 boxShadow: "0 4px 16px rgba(174, 18, 54, 0.3)",
                 display: "flex",
                 alignItems: "center",
@@ -1100,13 +1247,17 @@ export default function Enroll() {
             >
               {isSubmitting
                 ? "PROCESSING..."
+                : registrationLookupLoading
+                  ? "CHECKING REGISTRATION..."
                 : isDoublesCategory && !partnerInvitation
                   ? "SEND PARTNER INVITATION"
                   : isDoublesCategory && registrationId == null
                     ? "CHECK PARTNER ACCEPTANCE"
+                    : registrationPaymentStatus === "rejected"
+                      ? "RETRY PAYMENT"
                     : registrationId == null
                       ? "CONFIRM ENROLLMENT & SUBMIT PAYMENT"
-                      : "SUBMIT / RETRY PAYMENT"}
+                      : "SUBMIT PAYMENT"}
               {!isSubmitting && <ArrowForwardRounded style={{ fontSize: 18 }} />}
             </button>
           </form>
