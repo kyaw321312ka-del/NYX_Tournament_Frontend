@@ -35,10 +35,15 @@ export default function Enroll() {
       : null;
   const categoryPairingType =
     typeof categoryData === "object" ? categoryData?.pairingType || "" : "";
-  const parsedEntryFee = Number(categoryData?.entryFee);
+  const parsedEntryFee = Number(
+    String(categoryData?.entryFee ?? "")
+      .replace(/,/g, "")
+      .replace(/\s*MMK$/i, "")
+      .trim(),
+  );
   const enrollmentFee = Number.isFinite(parsedEntryFee)
-    ? parsedEntryFee.toLocaleString()
-    : "25,000";
+    ? `${parsedEntryFee.toLocaleString()} MMK`
+    : "Not specified";
 
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [paymentMethodsLoading, setPaymentMethodsLoading] = useState(true);
@@ -1027,7 +1032,7 @@ export default function Enroll() {
                           color: "#ae1236",
                         }}
                       >
-                        {enrollmentFee} MMK
+                        {enrollmentFee}
                       </div>
                     </div>
 
