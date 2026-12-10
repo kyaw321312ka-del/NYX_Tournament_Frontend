@@ -14,6 +14,7 @@ import {
 } from "../api/matchesApi";
 import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
 import { getAdminCategoryPartnerInvitations } from "../../registrations/api/registrationApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import MatchScheduleModal from "../components/MatchScheduleModal";
 import { useMatchSchedule } from "../hooks/useMatchSchedule";
 import NyxLoading from "../../../core/components/NyxLoading";
@@ -808,6 +809,30 @@ export default function MatchesManagementPage() {
   const [bracketZoom, setBracketZoom] = useState(1);
   const [participantSearch, setParticipantSearch] = useState("");
   const createDrawInProgress = useRef(false);
+  const categorySelectorRef = useRef(null);
+  const categoryOptionsRef = useRef(null);
+  const [showCategoryOptions, setShowCategoryOptions] = useState(false);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (
+        categorySelectorRef.current &&
+        !categorySelectorRef.current.contains(event.target)
+      ) {
+        setShowCategoryOptions(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!showCategoryOptions) return;
+    categoryOptionsRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [showCategoryOptions, selectedCategoryId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2127,30 +2152,109 @@ export default function MatchesManagementPage() {
               ))}
             </select>
           </label>
-          <label style={{ color: "#cbd5e1", fontSize: "11px", fontWeight: 700 }}>
-            Category
-            <select
-              value={selectedCategoryId}
-              onChange={(event) => handleCategoryChange(event.target.value)}
+          <div
+            ref={categorySelectorRef}
+            style={{
+              position: "relative",
+              minWidth: "190px",
+              width: "260px",
+              maxWidth: "80vw",
+              color: "#cbd5e1",
+              fontSize: "11px",
+              fontWeight: 700,
+            }}
+          >
+            <div style={{ marginBottom: "5px" }}>Category</div>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={showCategoryOptions}
               disabled={loadingLists}
+              onClick={() => setShowCategoryOptions((visible) => !visible)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setShowCategoryOptions(false);
+              }}
               style={{
                 ...inputStyle,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
                 minWidth: "190px",
-                marginTop: "5px",
                 backgroundColor: "#102235",
                 color: "#ffffff",
                 border: "1px solid #355167",
+                textAlign: "left",
+                cursor: loadingLists ? "not-allowed" : "pointer",
               }}
             >
-              <option value="">Select category</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.categoryName || category.name} (
-                  {category.categoryCode})
-                </option>
-              ))}
-            </select>
-          </label>
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {selectedCategory
+                  ? `${selectedCategory.categoryName || selectedCategory.name} (${selectedCategory.categoryCode}) · ${getAgeGroupLabel(selectedCategory)}`
+                  : "Select category"}
+              </span>
+              <span aria-hidden="true">▾</span>
+            </button>
+            {showCategoryOptions && (
+              <div
+                ref={categoryOptionsRef}
+                role="listbox"
+                aria-label="Tournament categories"
+                style={{
+                  position: "absolute",
+                  top: "100%",
+                  left: 0,
+                  zIndex: 1000,
+                  width: "min(360px, 80vw)",
+                  maxHeight: "240px",
+                  overflowY: "auto",
+                  marginTop: "4px",
+                  border: "1px solid #355167",
+                  borderRadius: "8px",
+                  backgroundColor: "#ffffff",
+                  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.24)",
+                }}
+              >
+                {categories.map((category) => {
+                  const isSelected =
+                    String(category.id) === selectedCategoryId;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        handleCategoryChange(String(category.id));
+                        setShowCategoryOptions(false);
+                      }}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        padding: "9px 12px",
+                        border: "0",
+                        borderBottom: "1px solid #e2e8f0",
+                        backgroundColor: isSelected ? "#e2e8f0" : "#ffffff",
+                        color: "#0f172a",
+                        fontSize: "12px",
+                        textAlign: "left",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {category.categoryName || category.name} (
+                      {category.categoryCode}) · {getAgeGroupLabel(category)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           {draw && !isPublished && (
             <button
               type="button"
