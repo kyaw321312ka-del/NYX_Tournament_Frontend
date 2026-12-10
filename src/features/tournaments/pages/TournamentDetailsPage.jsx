@@ -112,7 +112,6 @@ export default function TournamentDetailsPage() {
 
   // Form States
   const [title, setTitle] = useState("");
-  const [fee, setFee] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [registrationStatus, setRegistrationStatus] = useState(
@@ -177,7 +176,6 @@ export default function TournamentDetailsPage() {
             tournament.publicationStatus?.toLowerCase() === "published",
         });
         setTitle(tournament.title || "");
-        setFee(String(tournament.defaultEntryFee ?? ""));
         setStartDate(tournament.startDate?.slice(0, 10) || "");
         setEndDate(tournament.endDate?.slice(0, 10) || "");
         setRegistrationStatus(
@@ -449,6 +447,32 @@ export default function TournamentDetailsPage() {
     );
   };
 
+  const handleCategoryStatusChange = (categoryIndex, status) => {
+    const updatedCategories = categories.map((category, index) =>
+      index === categoryIndex ? { ...category, status } : category,
+    );
+    setCategories(updatedCategories);
+    setRegistrationStatus(
+      updatedCategories.length > 0 &&
+        updatedCategories.every(
+          (category) => category.status === "Enrollment Closed",
+        )
+        ? "Registration Closed"
+        : "Registration Open (Accepting Players)",
+    );
+  };
+
+  const handleRegistrationStatusChange = (status) => {
+    setRegistrationStatus(status);
+    const categoryStatus =
+      status === "Registration Closed"
+        ? "Enrollment Closed"
+        : "Enrollment Open";
+    setCategories((current) =>
+      current.map((category) => ({ ...category, status: categoryStatus })),
+    );
+  };
+
   const applyPointFormatPreset = (categoryIndex, presetValue) => {
     const preset = POINT_FORMAT_PRESETS.find(
       (option) => option.value === presetValue,
@@ -713,7 +737,7 @@ export default function TournamentDetailsPage() {
 
     if (
       categories.some((category) => {
-        const categoryEntryFee = parseNumericField(category.entryFee || fee);
+        const categoryEntryFee = parseNumericField(category.entryFee);
         const scoringValues = [
           category.pointsToWin,
           category.winningMargin,
@@ -787,7 +811,6 @@ export default function TournamentDetailsPage() {
       categories: categories.map((category) => {
         const seedCount = Number.parseInt(category.seeds, 10) || 0;
         const status =
-          registrationStatus === "Registration Closed" ||
           category.status === "Enrollment Closed"
             ? "closed"
             : category.status === "Enrollment Open"
@@ -805,7 +828,7 @@ export default function TournamentDetailsPage() {
           pairingType: category.pairingType || getPairingType(category),
           seedCount,
           matchFormat: category.format,
-          entryFee: parseNumericField(category.entryFee || fee),
+          entryFee: parseNumericField(category.entryFee),
           entryStatus: status,
           eligibilityCriteria: category.criteria.trim() || undefined,
           pointsPool: parseNumericField(category.pointsPool),
@@ -1344,8 +1367,7 @@ export default function TournamentDetailsPage() {
           <p
             style={{ fontSize: "12px", color: "#64748b", margin: "0 0 20px 0" }}
           >
-            General identity, schedule timeline, registration fee and sanction
-            status.
+            General identity, schedule timeline, and sanction status.
           </p>
 
           {/* Banner Image Preview */}
@@ -1526,39 +1548,6 @@ export default function TournamentDetailsPage() {
                 </span>
               )}
             </div>
-            <div>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "12px",
-                  fontWeight: "bold",
-                  color: "#334155",
-                  marginBottom: "6px",
-                }}
-              >
-                Default Category Entry Fee (MMK) (Optional)
-              </label>
-              <input
-                type="text"
-                value={fee}
-                disabled={!isEditing}
-                onChange={(e) => setFee(e.target.value)}
-                placeholder="e.g., 25,000"
-                style={{
-                  width: "100%",
-                  padding: "13px 16px",
-                  borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "13px",
-                  outline: "none",
-                  boxSizing: "border-box",
-                  fontWeight: "600",
-                  color: "#0f172a",
-                  backgroundColor: isEditing ? "#fff" : "#f8fafc",
-                  cursor: isEditing ? "text" : "not-allowed",
-                }}
-              />
-            </div>
           </div>
 
           {/* Date Pickers */}
@@ -1685,7 +1674,7 @@ export default function TournamentDetailsPage() {
               <select
                 value={registrationStatus}
                 disabled={!isEditing}
-                onChange={(e) => setRegistrationStatus(e.target.value)}
+                onChange={(e) => handleRegistrationStatusChange(e.target.value)}
                 style={{
                   width: "100%",
                   padding: "13px 16px",
@@ -2316,7 +2305,7 @@ export default function TournamentDetailsPage() {
                 drawConfigurationOptions,
               );
               const categorySettingFields = [
-                ["entryFee", "Category Entry Fee (MMK)", "Uses default fee"],
+                ["entryFee", "Category Entry Fee (MMK)", "0"],
                 ["pointsToWin", "Points to Win", "21"],
                 ["winningMargin", "Winning Margin", "2"],
                 ["maxPoints", "Maximum Points", "30"],
@@ -2849,11 +2838,9 @@ export default function TournamentDetailsPage() {
                   <select
                     value={cat.status}
                     disabled={!isEditing}
-                    onChange={(e) => {
-                      const c = [...categories];
-                      c[idx].status = e.target.value;
-                      setCategories(c);
-                    }}
+                    onChange={(e) =>
+                      handleCategoryStatusChange(idx, e.target.value)
+                    }
                     style={{
                       width: "100%",
                       padding: "12px 16px",
