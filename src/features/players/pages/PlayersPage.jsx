@@ -35,6 +35,7 @@ export default function PlayersPage() {
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Players");
   const [currentPage, setCurrentPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -48,6 +49,15 @@ export default function PlayersPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const requestPage = debouncedSearchQuery ? 1 : currentPage;
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(
+      () => setDebouncedSearchQuery(searchQuery.trim()),
+      250,
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [searchQuery]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,16 +66,39 @@ export default function PlayersPage() {
       setIsLoading(true);
       setLoadError("");
       try {
-        const result = await getAdminPlayers({
-          page: currentPage,
-          pageSize: PAGE_SIZE,
-        });
+        const searchTerm = debouncedSearchQuery.toLowerCase();
+        let result;
+        let playerRecords;
+        if (searchTerm) {
+          const firstPage = await getAdminPlayers({ page: 1, pageSize: 100 });
+          const remainingPages = Array.from(
+            { length: Math.max(firstPage.pagination.pageCount - 1, 0) },
+            (_, index) => index + 2,
+          );
+          const remainingResults = await Promise.all(
+            remainingPages.map((page) =>
+              getAdminPlayers({ page, pageSize: 100 }),
+            ),
+          );
+          result = firstPage;
+          playerRecords = [
+            ...firstPage.players,
+            ...remainingResults.flatMap((pageResult) => pageResult.players),
+          ];
+        } else {
+          result = await getAdminPlayers({
+            page: requestPage,
+            pageSize: PAGE_SIZE,
+          });
+          playerRecords = result.players;
+        }
         if (cancelled) return;
-
-        setPlayers(result.players.map(mapAdminPlayer));
+        setPlayers(playerRecords.map(mapAdminPlayer));
         setStatusCounts(result.statusCounts);
         setPagination({
           ...result.pagination,
+          page: requestPage,
+          pageSize: PAGE_SIZE,
           pageCount: Number.isInteger(Number(result.pagination.pageCount))
             ? Math.max(Number(result.pagination.pageCount), 1)
             : 1,
@@ -88,13 +121,18 @@ export default function PlayersPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, reloadKey]);
+  }, [
+    debouncedSearchQuery,
+    reloadKey,
+    requestPage,
+  ]);
 
   const filteredPlayers = players.filter((p) => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.playerId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.email.toLowerCase().includes(searchQuery.toLowerCase());
+      p.name.toLowerCase().includes(normalizedQuery) ||
+      p.playerId.toLowerCase().includes(normalizedQuery) ||
+      p.email.toLowerCase().includes(normalizedQuery);
 
     const matchesStatus =
       statusFilter === "All Players" ||
@@ -103,7 +141,16 @@ export default function PlayersPage() {
     return matchesSearch && matchesStatus;
   });
 
-  const totalPages = pagination.pageCount;
+  const isSearchingAllPages = Boolean(debouncedSearchQuery);
+  const totalPages = isSearchingAllPages
+    ? Math.max(1, Math.ceil(filteredPlayers.length / PAGE_SIZE))
+    : pagination.pageCount;
+  const visiblePlayers = isSearchingAllPages
+    ? filteredPlayers.slice(
+        (currentPage - 1) * PAGE_SIZE,
+        currentPage * PAGE_SIZE,
+      )
+    : filteredPlayers;
 
   const handleExportCSV = () => {
     const csvValue = (value) =>
@@ -384,7 +431,7 @@ export default function PlayersPage() {
                 </td>
               </tr>
             ) : (
-              filteredPlayers.map((player) => {
+              visiblePlayers.map((player) => {
                 const normalizedStatus = player.status.toLowerCase();
                 const statusColors =
                   normalizedStatus === "active" ||
@@ -511,8 +558,10 @@ export default function PlayersPage() {
           }}
         >
           <div style={{ fontSize: "12px", color: "#64748b" }}>
-            {filteredPlayers.length} matching players on this page,{" "}
-            {pagination.total} total
+            {isSearchingAllPages
+              ? `${filteredPlayers.length} matching players`
+              : `${filteredPlayers.length} matching players on this page`}
+            , {pagination.total} total
           </div>
           <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
             <button
