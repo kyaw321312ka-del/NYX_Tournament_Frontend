@@ -5,6 +5,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import { getCategoryRankingPointAwards } from "../../matches/api/matchesApi";
 import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 
 export default function RankingPage() {
   const outletContext = useOutletContext() || {};
@@ -37,15 +38,22 @@ export default function RankingPage() {
         const options = result.tournaments.flatMap((tournament) =>
           (Array.isArray(tournament.categories) ? tournament.categories : [])
             .filter((category) => category.id != null)
-            .map((category) => ({
-              id: String(category.id),
-              label: `${tournament.title || "Tournament"} — ${
-                category.categoryName ||
-                category.name ||
-                category.categoryCode ||
-                `Category ${category.id}`
-              }`,
-            })),
+            .map((category) => {
+              const ageGroupLabel = getAgeGroupLabel(category);
+              return {
+                id: String(category.id),
+                label: `${tournament.title || "Tournament"} — ${
+                  category.categoryName ||
+                  category.name ||
+                  category.categoryCode ||
+                  `Category ${category.id}`
+                }`,
+                ageGroupLabel:
+                  ageGroupLabel === "Open / no age limit"
+                    ? "Open category"
+                    : ageGroupLabel,
+              };
+            }),
         );
         if (cancelled) return;
         setCategoryOptions(options);
@@ -220,19 +228,21 @@ export default function RankingPage() {
     },
     selectContainer: {
       display: "flex",
-      alignItems: "center",
-      gap: "8px",
-      fontSize: "15px",
-      fontWeight: "bold",
-      color: isDark ? "#cbd5e1" : "#334155",
+      flexDirection: "column",
+      alignItems: "flex-start",
+      gap: "7px",
+      minWidth: "min(280px, 70vw)",
     },
     select: {
-      padding: "9px 14px",
+      width: "min(440px, 70vw)",
+      minWidth: "min(280px, 70vw)",
+      boxSizing: "border-box",
+      padding: "10px 38px 10px 12px",
       borderRadius: "8px",
-      border: `1px solid ${isDark ? "#2d3139" : "#cbd5e1"}`,
-      backgroundColor: isDark ? "#1a1c1e" : "#ffffff",
+      border: `1px solid ${isDark ? "#3a3f48" : "#cbd5e1"}`,
+      backgroundColor: isDark ? "#24272b" : "#ffffff",
       fontSize: "13px",
-      fontWeight: "600",
+      fontWeight: "700",
       color: isDark ? "#ffffff" : "#0f172a",
       outline: "none",
       cursor: "pointer",
@@ -478,8 +488,20 @@ export default function RankingPage() {
 
         <div style={styles.topbarRight}>
           <div style={styles.selectContainer}>
-            Tournament category:
+            <label
+              htmlFor="ranking-category-select"
+              style={{
+                fontSize: "11px",
+                fontWeight: "800",
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                color: isDark ? "#94a3b8" : "#64748b",
+              }}
+            >
+              Tournament category
+            </label>
             <select
+              id="ranking-category-select"
               style={styles.select}
               value={selectedCategoryId}
               disabled={loadingCategories || categoryOptions.length === 0}
@@ -502,6 +524,27 @@ export default function RankingPage() {
                 </option>
               ))}
             </select>
+            {selectedCategory && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "5px 9px",
+                  borderRadius: "999px",
+                  border: `1px solid ${isDark ? "#3a3f48" : "#e2e8f0"}`,
+                  backgroundColor: isDark ? "#202226" : "#f1f5f9",
+                  color: isDark ? "#cbd5e1" : "#475569",
+                  fontSize: "11px",
+                  fontWeight: "700",
+                }}
+              >
+                <span style={{ color: isDark ? "#94a3b8" : "#64748b" }}>
+                  Age group
+                </span>
+                {selectedCategory.ageGroupLabel}
+              </span>
+            )}
           </div>
 
           <button
