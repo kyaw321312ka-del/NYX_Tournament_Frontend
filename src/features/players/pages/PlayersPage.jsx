@@ -14,6 +14,13 @@ const PLAYER_STATUS_CARDS = [
   { key: "rejected", label: "Rejected", color: "#dc2626" },
 ];
 
+function normalizeGender(value) {
+  const gender = String(value ?? "").trim().toLowerCase();
+  if (gender === "male" || gender === "m") return "male";
+  if (gender === "female" || gender === "f") return "female";
+  return "";
+}
+
 function mapAdminPlayer(player) {
   const points = Number(player.points);
   const playerId = player.playerId || `#NYX-${player.id}`;
@@ -23,6 +30,7 @@ function mapAdminPlayer(player) {
     playerId,
     userId: player.id,
     name: player.athleteName,
+    gender: normalizeGender(player.gender ?? player.profile?.gender),
     team: player.teamClub || "—",
     email: player.contactEmail,
     phone: player.phoneNumber || "—",
@@ -37,6 +45,7 @@ export default function PlayersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Players");
+  const [genderFilter, setGenderFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
   const [players, setPlayers] = useState([]);
@@ -49,7 +58,8 @@ export default function PlayersPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const requestPage = debouncedSearchQuery ? 1 : currentPage;
+  const requestPage =
+    debouncedSearchQuery || genderFilter !== "all" ? 1 : currentPage;
 
   useEffect(() => {
     const timeoutId = window.setTimeout(
@@ -69,10 +79,21 @@ export default function PlayersPage() {
         const searchTerm = debouncedSearchQuery.toLowerCase();
         let result;
         let playerRecords;
-        if (searchTerm) {
+        if (searchTerm || genderFilter !== "all") {
           const firstPage = await getAdminPlayers({ page: 1, pageSize: 100 });
+          const responsePageSize =
+            Number(firstPage.pagination.pageSize) ||
+            firstPage.players.length ||
+            100;
+          const totalRecords = Number(firstPage.pagination.total);
+          const hasTotalRecords =
+            firstPage.pagination.total != null &&
+            Number.isFinite(totalRecords);
+          const pageCount = hasTotalRecords
+            ? Math.ceil(totalRecords / responsePageSize)
+            : Number(firstPage.pagination.pageCount) || 1;
           const remainingPages = Array.from(
-            { length: Math.max(firstPage.pagination.pageCount - 1, 0) },
+            { length: Math.max(pageCount - 1, 0) },
             (_, index) => index + 2,
           );
           const remainingResults = await Promise.all(
@@ -123,6 +144,7 @@ export default function PlayersPage() {
     };
   }, [
     debouncedSearchQuery,
+    genderFilter,
     reloadKey,
     requestPage,
   ]);
@@ -137,15 +159,19 @@ export default function PlayersPage() {
     const matchesStatus =
       statusFilter === "All Players" ||
       p.status.toLowerCase() === statusFilter.toLowerCase();
+    const matchesGender =
+      genderFilter === "all" ||
+      (genderFilter === "unspecified" ? !p.gender : p.gender === genderFilter);
 
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesStatus && matchesGender;
   });
 
-  const isSearchingAllPages = Boolean(debouncedSearchQuery);
-  const totalPages = isSearchingAllPages
+  const isFilteringAllPages =
+    Boolean(debouncedSearchQuery) || genderFilter !== "all";
+  const totalPages = isFilteringAllPages
     ? Math.max(1, Math.ceil(filteredPlayers.length / PAGE_SIZE))
     : pagination.pageCount;
-  const visiblePlayers = isSearchingAllPages
+  const visiblePlayers = isFilteringAllPages
     ? filteredPlayers.slice(
         (currentPage - 1) * PAGE_SIZE,
         currentPage * PAGE_SIZE,
@@ -291,39 +317,76 @@ export default function PlayersPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              fontSize: "12px",
-              fontWeight: "bold",
-              color: "#334155",
-            }}
-          >
-            Status:
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setCurrentPage(1);
-              }}
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <label
               style={{
-                padding: "9px 12px",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                backgroundColor: "#fff",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
                 fontSize: "12px",
-                fontWeight: "600",
-                outline: "none",
-                cursor: "pointer",
+                fontWeight: "bold",
+                color: "#334155",
               }}
             >
-              <option value="All Players">All Players</option>
-              <option value="Pending">Pending</option>
-              <option value="Active">Active</option>
-              <option value="Rejected">Rejected</option>
-            </select>
+              Status:
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                style={{
+                  padding: "9px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#fff",
+                  fontSize: "12px",
+                  fontWeight: "600",
+                  outline: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="All Players">All Players</option>
+                <option value="Pending">Pending</option>
+                <option value="Active">Active</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </label>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                fontSize: "12px",
+                fontWeight: "bold",
+                color: "#334155",
+              }}
+            >
+              Gender:
+              <select
+                aria-label="Filter players by gender"
+                value={genderFilter}
+                onChange={(e) => {
+                  setGenderFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                style={{
+                  padding: "9px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#fff",
+                  fontSize: "12px",
+                  fontWeight: "600",
+                  outline: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="all">All genders</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="unspecified">Not specified</option>
+              </select>
+            </label>
           </div>
 
           <button
@@ -427,7 +490,27 @@ export default function PlayersPage() {
                     color: "#64748b",
                   }}
                 >
-                  No players match your search or status filter.
+                  No players match these filters.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setStatusFilter("All Players");
+                      setGenderFilter("all");
+                      setCurrentPage(1);
+                    }}
+                    style={{
+                      border: "none",
+                      background: "none",
+                      color: "#2563eb",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Clear filters
+                  </button>
                 </td>
               </tr>
             ) : (
@@ -558,7 +641,7 @@ export default function PlayersPage() {
           }}
         >
           <div style={{ fontSize: "12px", color: "#64748b" }}>
-            {isSearchingAllPages
+            {isFilteringAllPages
               ? `${filteredPlayers.length} matching players`
               : `${filteredPlayers.length} matching players on this page`}
             , {pagination.total} total
