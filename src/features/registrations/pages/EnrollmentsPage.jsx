@@ -12,6 +12,7 @@ import {
   verifyPayment,
 } from "../../payments/api/paymentApi";
 import { getAdminRegistrations } from "../api/registrationApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 
 const PAGE_SIZE = 20;
 
@@ -54,17 +55,37 @@ function formatPaymentAmount(amount, currency) {
 function mapAdminPayment(payment) {
   const registration = payment.registration || {};
   const category = registration.category || {};
+  const ageGroupLabel = getAgeGroupLabel(category);
   const members = Array.isArray(registration.members)
-    ? registration.members.map((member) => member?.name).filter(Boolean)
+    ? registration.members
+        .map((member) => member?.user || member?.player || member)
+        .filter(Boolean)
     : [];
+  const playerIds = members
+    .map(
+      (member) =>
+        member.playerId ||
+        (member.id != null ? `#NYX-${member.id}` : null),
+    )
+    .filter(Boolean);
 
   return {
     id: payment.id,
     recordType: "payment",
     playerName:
-      members.join(" & ") || registration.creator?.name || "Unknown player",
+      members.map((member) => member.name).filter(Boolean).join(" & ") ||
+      registration.creator?.name ||
+      "Unknown player",
+    playerId:
+      playerIds.join(" & ") ||
+      registration.creator?.playerId ||
+      (registration.creator?.id != null
+        ? `#NYX-${registration.creator.id}`
+        : "—"),
     tournamentName: category.tournament?.title || "Unknown tournament",
     format: category.categoryName || category.categoryCode || "Unknown category",
+    ageGroup:
+      ageGroupLabel === "Open / no age limit" ? "Open" : ageGroupLabel,
     amount: formatPaymentAmount(payment.amount, payment.currency),
     date: formatPaymentDate(payment.createdAt),
     method: payment.paymentMethodName || "—",
@@ -76,16 +97,36 @@ function mapAdminPayment(payment) {
 
 function mapAdminRegistration(registration) {
   const category = registration.category || {};
+  const ageGroupLabel = getAgeGroupLabel(category);
   const members = Array.isArray(registration.members)
-    ? registration.members.map((member) => member?.user?.name).filter(Boolean)
+    ? registration.members
+        .map((member) => member?.user || member?.player || member)
+        .filter(Boolean)
     : [];
+  const playerIds = members
+    .map(
+      (member) =>
+        member.playerId ||
+        (member.id != null ? `#NYX-${member.id}` : null),
+    )
+    .filter(Boolean);
   return {
     id: registration.id,
     recordType: "registration",
     playerName:
-      members.join(" & ") || registration.creator?.name || "Unknown player",
+      members.map((member) => member.name).filter(Boolean).join(" & ") ||
+      registration.creator?.name ||
+      "Unknown player",
+    playerId:
+      playerIds.join(" & ") ||
+      registration.creator?.playerId ||
+      (registration.creator?.id != null
+        ? `#NYX-${registration.creator.id}`
+        : "—"),
     tournamentName: category.tournament?.title || "Unknown tournament",
     format: category.categoryName || category.categoryCode || "Unknown category",
+    ageGroup:
+      ageGroupLabel === "Open / no age limit" ? "Open" : ageGroupLabel,
     date: formatPaymentDate(registration.registeredAt),
     status: registration.status?.name || "unknown",
   };
@@ -604,10 +645,12 @@ export default function EnrollmentsPage() {
                 textTransform: "uppercase",
               }}
             >
-              <th style={{ padding: "14px 16px" }}>ID</th>
+              <th style={{ padding: "14px 16px" }}>No.</th>
+              <th style={{ padding: "14px 16px" }}>Player ID</th>
               <th style={{ padding: "14px 16px" }}>Player Name</th>
               <th style={{ padding: "14px 16px" }}>Tournament Name</th>
               <th style={{ padding: "14px 16px" }}>Play Format</th>
+              <th style={{ padding: "14px 16px" }}>Age group</th>
               {activeRecordType === "registrations" ? (
                 <>
                   <th style={{ padding: "14px 16px" }}>Registered Date</th>
@@ -629,7 +672,7 @@ export default function EnrollmentsPage() {
           </thead>
           <tbody>
             {currentRows.length > 0 ? (
-              currentRows.map((row) => (
+              currentRows.map((row, rowIndex) => (
                 <tr
                   key={row.id}
                   style={{
@@ -638,7 +681,10 @@ export default function EnrollmentsPage() {
                   }}
                 >
                   <td style={{ padding: "14px 16px", fontWeight: "bold" }}>
-                    {row.id}
+                    {indexOfFirstRow + rowIndex + 1}
+                  </td>
+                  <td style={{ padding: "14px 16px", fontWeight: "600" }}>
+                    {row.playerId}
                   </td>
                   <td
                     style={{
@@ -651,6 +697,22 @@ export default function EnrollmentsPage() {
                   </td>
                   <td style={{ padding: "14px 16px" }}>{row.tournamentName}</td>
                   <td style={{ padding: "14px 16px" }}>{row.format}</td>
+                  <td style={{ padding: "14px 16px" }}>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        padding: "4px 9px",
+                        borderRadius: "999px",
+                        backgroundColor: "#f1f5f9",
+                        color: "#475569",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {row.ageGroup}
+                    </span>
+                  </td>
                   {activeRecordType === "registrations" ? (
                     <>
                       <td style={{ padding: "14px 16px", color: "#64748b" }}>
