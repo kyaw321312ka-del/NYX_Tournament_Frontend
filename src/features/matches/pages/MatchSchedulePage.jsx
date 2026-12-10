@@ -17,6 +17,7 @@ import {
   startMatch,
 } from "../api/matchesApi";
 import { getAdminTournaments } from "../../tournaments/api/tournamentApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import NyxLoading from "../../../core/components/NyxLoading";
 
 function messageFrom(error, fallback) {
@@ -198,7 +199,11 @@ export default function MatchSchedulePage() {
             <option value="">Select category</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
-                {category.name || category.categoryName || category.categoryCode}
+                {category.name ||
+                  category.categoryName ||
+                  category.categoryCode}
+                {" · "}
+                {getAgeGroupLabel(category)}
               </option>
             ))}
           </select>
@@ -250,6 +255,7 @@ export default function MatchSchedulePage() {
             {selectedCategory?.categoryName ||
               selectedCategory?.name ||
               selectedCategory?.categoryCode}
+            {selectedCategory && ` · ${getAgeGroupLabel(selectedCategory)}`}
           </h2>
           <div style={{ display: "grid", gap: "10px" }}>
             {matches.map((match, index) => {
