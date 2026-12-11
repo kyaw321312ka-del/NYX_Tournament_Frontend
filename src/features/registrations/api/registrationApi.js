@@ -36,6 +36,31 @@ export async function createTournamentRegistration(tournamentCategoryId) {
   return { ...response.data, id: registrationId };
 }
 
+export async function cancelRegistrationForPartnerChange(registrationId) {
+  if (registrationId == null || String(registrationId).trim() === "") {
+    throw new Error("A registration ID is required to change partners.");
+  }
+
+  const response = await apiRequest(
+    `/registrations/${encodeURIComponent(registrationId)}/change-partner`,
+    { method: "POST" },
+  );
+  if (
+    response?.success !== true ||
+    String(response.data?.id) !== String(registrationId) ||
+    response.data?.status?.name !== "cancelled"
+  ) {
+    throw new Error(
+      getErrorMessage(
+        response,
+        "The server did not confirm cancellation of the previous registration.",
+      ),
+    );
+  }
+
+  return response.data;
+}
+
 export async function createPartnerInvitation(
   tournamentCategoryId,
   partnerEmail,

@@ -13,6 +13,7 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { getEnrollmentPaymentMethods } from "../../payments/api/paymentApi";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 import {
+  cancelRegistrationForPartnerChange,
   createPartnerInvitation,
   createTournamentRegistration,
   getMyRegistrations,
@@ -64,6 +65,7 @@ export default function Enroll() {
     useState("");
   const [partnerStatusMessage, setPartnerStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isChangingPartner, setIsChangingPartner] = useState(false);
 
   // Modal states
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -270,6 +272,41 @@ export default function Enroll() {
       setShowErrorModal(true);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleChangePartner = async () => {
+    if (
+      !isDoublesCategory ||
+      registrationId == null ||
+      registrationPaymentStatus !== "rejected" ||
+      isChangingPartner
+    ) {
+      return;
+    }
+
+    setIsChangingPartner(true);
+    try {
+      const previousRegistrationId = registrationId;
+      await cancelRegistrationForPartnerChange(previousRegistrationId);
+      setRegistrationId(null);
+      setRegistrationStatus("cancelled");
+      setRegistrationPaymentStatus("");
+      setExistingRegistrationMessage(
+        `Registration #${previousRegistrationId} was cancelled. Invite a new partner below.`,
+      );
+      setPartnerEmail("");
+      setPartnerInvitation(null);
+      setPartnerStatusMessage("");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to cancel the registration for a partner change.",
+      );
+      setShowErrorModal(true);
+    } finally {
+      setIsChangingPartner(false);
     }
   };
 
@@ -659,6 +696,53 @@ export default function Enroll() {
                   {existingRegistrationMessage}
                 </p>
               )}
+              {isDoublesCategory &&
+                registrationId != null &&
+                registrationPaymentStatus === "rejected" && (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                      marginTop: "10px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: "#64748b",
+                        fontSize: "11px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      Changing partners cancels this registration; its rejected
+                      payment remains in your history.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleChangePartner}
+                      disabled={isChangingPartner || isSubmitting}
+                      style={{
+                        padding: "8px 12px",
+                        border: "1px solid #ae1236",
+                        borderRadius: "7px",
+                        background: "#fff",
+                        color: "#ae1236",
+                        fontSize: "11px",
+                        fontWeight: "800",
+                        cursor:
+                          isChangingPartner || isSubmitting
+                            ? "wait"
+                            : "pointer",
+                      }}
+                    >
+                      {isChangingPartner
+                        ? "CANCELLING REGISTRATION..."
+                        : "CHANGE PARTNER"}
+                    </button>
+                  </div>
+                )}
               {registrationLookupError && (
                 <p role="alert" style={{ color: "#b91c1c", fontSize: "12px" }}>
                   Unable to check your existing registration. Reload this page
@@ -1214,6 +1298,7 @@ export default function Enroll() {
               type="submit"
               disabled={
                 isSubmitting ||
+                isChangingPartner ||
                 registrationLookupLoading ||
                 Boolean(registrationLookupError) ||
                 registrationStatus === "confirmed" ||
@@ -1235,6 +1320,7 @@ export default function Enroll() {
                     : "pointer",
                 opacity:
                   isSubmitting ||
+                  isChangingPartner ||
                   registrationLookupLoading ||
                   Boolean(registrationLookupError) ||
                   registrationStatus === "confirmed" ||
@@ -1255,6 +1341,8 @@ export default function Enroll() {
             >
               {isSubmitting
                 ? "PROCESSING..."
+                : isChangingPartner
+                  ? "CANCELLING REGISTRATION..."
                 : registrationLookupLoading
                   ? "CHECKING REGISTRATION..."
                 : isDoublesCategory && registrationId == null && !partnerInvitation
