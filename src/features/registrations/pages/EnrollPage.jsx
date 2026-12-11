@@ -115,8 +115,7 @@ export default function Enroll() {
   useEffect(() => {
     if (
       !session?.user?.id ||
-      tournamentCategoryId == null ||
-      isDoublesCategory
+      tournamentCategoryId == null
     ) {
       return undefined;
     }
@@ -182,7 +181,7 @@ export default function Enroll() {
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, tournamentCategoryId, isDoublesCategory]);
+  }, [session?.user?.id, tournamentCategoryId]);
 
   const handleCopy = async () => {
     if (!currentPayment) {
@@ -311,7 +310,7 @@ export default function Enroll() {
       return;
     }
 
-    if (isDoublesCategory && !partnerInvitation) {
+    if (isDoublesCategory && registrationId == null && !partnerInvitation) {
       if (!partnerEmail.trim()) {
         setErrorMessage("Enter your partner's registered email address.");
         setShowErrorModal(true);
@@ -668,7 +667,7 @@ export default function Enroll() {
               )}
 
               {/* Doubles Partner Invitation */}
-              {isDoublesCategory && (
+              {isDoublesCategory && registrationId == null && (
                 <div
                   style={{
                     background: "#fff9fa",
@@ -1258,7 +1257,7 @@ export default function Enroll() {
                 ? "PROCESSING..."
                 : registrationLookupLoading
                   ? "CHECKING REGISTRATION..."
-                : isDoublesCategory && !partnerInvitation
+                : isDoublesCategory && registrationId == null && !partnerInvitation
                   ? "SEND PARTNER INVITATION"
                   : isDoublesCategory && registrationId == null
                     ? "CHECK PARTNER ACCEPTANCE"
