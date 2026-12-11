@@ -16,6 +16,7 @@ import {
   cancelRegistrationForPartnerChange,
   createPartnerInvitation,
   createTournamentRegistration,
+  getPartnerInvitations,
   getMyRegistrations,
   submitRegistrationPayment,
 } from "../api/registrationApi";
@@ -239,14 +240,41 @@ export default function Enroll() {
     setIsSubmitting(true);
     setPartnerStatusMessage("");
     try {
-      const registrations = await getMyRegistrations();
+      const { invitations } = await getPartnerInvitations("sent", {
+        pageSize: 100,
+      });
+      const currentInvitation = invitations.find(
+        (invitation) =>
+          String(invitation.id) === String(partnerInvitation.id),
+      );
+      if (!currentInvitation) {
+        throw new Error(
+          "The partner invitation could not be found. Send a new invitation.",
+        );
+      }
+
+      const invitationStatus = (currentInvitation.status || "").toLowerCase();
+      if (["declined", "expired", "cancelled"].includes(invitationStatus)) {
+        setPartnerInvitation(null);
+        setPartnerEmail("");
+        setPartnerStatusMessage(
+          invitationStatus === "declined"
+            ? "Your partner declined the invitation. Enter another player's email to invite a new partner."
+            : "This invitation is no longer active. Enter another player's email to send a new invitation.",
+        );
+        return;
+      }
+
+      const registrations = await getMyRegistrations({ pageSize: 100 });
       const registration = registrations.find((item) => {
         const memberIds = Array.isArray(item.members)
           ? item.members.map((member) => String(member.userId))
           : [];
+        const status = (item.status?.name || "").toLowerCase();
         return (
           String(item.tournamentCategoryId) ===
             String(tournamentCategoryId) &&
+          ["pending", "confirmed"].includes(status) &&
           memberIds.includes(String(session.user.id)) &&
           memberIds.includes(String(partnerInvitation.invitedUserId))
         );
@@ -254,12 +282,23 @@ export default function Enroll() {
 
       if (registration?.id == null) {
         setPartnerStatusMessage(
-          "The invitation is still pending. Check again after your partner accepts.",
+          invitationStatus === "accepted"
+            ? "Your partner accepted. Registration is still being prepared; check again shortly."
+            : "The invitation is still pending. Check again after your partner accepts.",
         );
         return;
       }
 
+      const status = (registration.status?.name || "").toLowerCase();
+      const paymentStatus = (
+        registration.payments?.[0]?.status || ""
+      ).toLowerCase();
       setRegistrationId(registration.id);
+      setRegistrationStatus(status);
+      setRegistrationPaymentStatus(paymentStatus);
+      setExistingRegistrationMessage(
+        `Registration #${registration.id} is ready for payment.`,
+      );
       setPartnerStatusMessage(
         `Your partner accepted. Registration #${registration.id} is ready for payment.`,
       );
@@ -827,6 +866,8 @@ export default function Enroll() {
               )}
             </div>
 
+            {(!isDoublesCategory || registrationId != null) && (
+              <>
             {/* 2. Choose Payment Gateway Method */}
             <div
               style={{
@@ -1292,6 +1333,8 @@ export default function Enroll() {
                 />
               </label>
             </div>
+              </>
+            )}
 
             {/* Confirm & Submit Button */}
             <button

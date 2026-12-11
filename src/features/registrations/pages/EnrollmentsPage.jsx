@@ -71,6 +71,7 @@ function mapAdminPayment(payment) {
 
   return {
     id: payment.id,
+    registrationId: payment.registrationId ?? registration.id,
     recordType: "payment",
     playerName:
       members.map((member) => member.name).filter(Boolean).join(" & ") ||
@@ -112,6 +113,7 @@ function mapAdminRegistration(registration) {
     .filter(Boolean);
   return {
     id: registration.id,
+    registrationId: registration.id,
     recordType: "registration",
     playerName:
       members.map((member) => member.name).filter(Boolean).join(" & ") ||
@@ -622,7 +624,7 @@ export default function EnrollmentsPage() {
           backgroundColor: "#ffffff",
           borderRadius: "12px",
           border: "1px solid #e2e8f0",
-          overflow: "hidden",
+          overflowX: "auto",
           boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
         }}
       >
@@ -646,6 +648,7 @@ export default function EnrollmentsPage() {
               }}
             >
               <th style={{ padding: "14px 16px" }}>No.</th>
+              <th style={{ padding: "14px 16px" }}>Registration ID</th>
               <th style={{ padding: "14px 16px" }}>Player ID</th>
               <th style={{ padding: "14px 16px" }}>Player Name</th>
               <th style={{ padding: "14px 16px" }}>Tournament Name</th>
@@ -682,6 +685,11 @@ export default function EnrollmentsPage() {
                 >
                   <td style={{ padding: "14px 16px", fontWeight: "bold" }}>
                     {indexOfFirstRow + rowIndex + 1}
+                  </td>
+                  <td style={{ padding: "14px 16px", fontWeight: "600" }}>
+                    {row.registrationId != null
+                      ? `#${row.registrationId}`
+                      : "—"}
                   </td>
                   <td style={{ padding: "14px 16px", fontWeight: "600" }}>
                     {row.playerId}
@@ -901,7 +909,7 @@ export default function EnrollmentsPage() {
             ) : (
               <tr>
                 <td
-                  colSpan={activeRecordType === "registrations" ? 6 : 10}
+                  colSpan={activeRecordType === "registrations" ? 10 : 13}
                   style={{
                     padding: "40px",
                     textAlign: "center",
