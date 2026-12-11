@@ -278,14 +278,23 @@ export async function getMyPayments({ page = 1, pageSize = 20 } = {}) {
 
 export async function submitRegistrationPayment({
   registrationId,
+  tournamentCategoryId,
   paymentMethodId,
   transactionReference,
   proof,
 }) {
   const proofFingerprint = proof ? await getFileFingerprint(proof) : null;
-  const scope = `payment-submit:${registrationId}`;
+  const createsRegistration = registrationId == null;
+  if (createsRegistration && tournamentCategoryId == null) {
+    throw new Error(
+      "A tournament category is required to create a registration with payment.",
+    );
+  }
+  const scope = createsRegistration
+    ? `payment-submit-new-registration:${tournamentCategoryId}`
+    : `payment-submit:${registrationId}`;
   const idempotencyPayload = {
-    registrationId,
+    ...(createsRegistration ? { tournamentCategoryId } : { registrationId }),
     paymentMethodId,
     transactionReference: transactionReference?.trim() || "",
     proof: proof
@@ -300,13 +309,18 @@ export async function submitRegistrationPayment({
   const idempotencyKey = getIdempotencyKey(scope, idempotencyPayload);
   const formData = new FormData();
   formData.append("paymentMethodId", String(paymentMethodId));
+  if (createsRegistration) {
+    formData.append("tournamentCategoryId", String(tournamentCategoryId));
+  }
   if (transactionReference?.trim()) {
     formData.append("transactionReference", transactionReference.trim());
   }
   formData.append("proof", proof, proof.name);
 
   const response = await apiRequest(
-    `/registrations/${encodeURIComponent(registrationId)}/payments`,
+    createsRegistration
+      ? "/registrations/payments"
+      : `/registrations/${encodeURIComponent(registrationId)}/payments`,
     {
       method: "POST",
       body: formData,
@@ -317,6 +331,11 @@ export async function submitRegistrationPayment({
   if (response?.success !== true) {
     throw new Error(
       getErrorMessage(response, "The server did not confirm payment submission."),
+    );
+  }
+  if (createsRegistration && response.data?.registrationId == null) {
+    throw new Error(
+      "The server did not confirm the registration created with this payment.",
     );
   }
 

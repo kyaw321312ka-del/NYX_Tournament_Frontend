@@ -15,7 +15,6 @@ import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 import {
   cancelRegistrationForPartnerChange,
   createPartnerInvitation,
-  createTournamentRegistration,
   getPartnerInvitations,
   getMyRegistrations,
   submitRegistrationPayment,
@@ -442,20 +441,20 @@ export default function Enroll() {
 
     setIsSubmitting(true);
     try {
-      let activeRegistrationId = registrationId;
-      if (activeRegistrationId == null) {
-        const registration =
-          await createTournamentRegistration(tournamentCategoryId);
-        activeRegistrationId = registration.id;
-        setRegistrationId(activeRegistrationId);
-      }
-
-      await submitRegistrationPayment({
-        registrationId: activeRegistrationId,
+      const paymentResponse = await submitRegistrationPayment({
+        registrationId,
+        tournamentCategoryId,
         paymentMethodId: currentPayment.id,
         transactionReference,
         proof: slipFile,
       });
+      if (registrationId == null) {
+        setRegistrationId(paymentResponse.data.registrationId);
+        setRegistrationStatus(
+          paymentResponse.data.registration?.status || "pending",
+        );
+        setRegistrationPaymentStatus(paymentResponse.data.status);
+      }
       setShowSuccessModal(true);
     } catch (error) {
       setErrorMessage(
