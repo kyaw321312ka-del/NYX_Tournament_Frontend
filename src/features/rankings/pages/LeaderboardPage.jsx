@@ -10,6 +10,8 @@ import {
   getOverallLeaderboard,
 } from "../api/rankingApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
+import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 
 export default function WebLeaderboard() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -356,7 +358,7 @@ export default function WebLeaderboard() {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          min-height: 44px;
+          min-height: 52px;
           padding: 0 18px;
           border: 1px solid #eef0f3;
           border-radius: 12px;
@@ -369,6 +371,19 @@ export default function WebLeaderboard() {
           white-space: nowrap;
           box-shadow: 0 3px 10px rgba(20, 30, 50, 0.03);
           transition: all 0.2s;
+        }
+
+        .cat-tab-labels {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+        }
+
+        .cat-tab-age-group {
+          font-size: 10px;
+          font-weight: 600;
+          opacity: 0.8;
         }
 
         .cat-tab-btn:hover {
@@ -455,6 +470,8 @@ export default function WebLeaderboard() {
         .badge-second, .badge-third { background: #f1f3f6; color: #596170; }
 
         .avatar-img {
+          position: relative;
+          overflow: hidden;
           width: 64px;
           height: 64px;
           border-radius: 50%;
@@ -567,6 +584,10 @@ export default function WebLeaderboard() {
           transition: background 0.2s;
         }
 
+        .rank-row-overall {
+          grid-template-columns: 70px 1fr 100px;
+        }
+
         .rank-row-item:last-child {
           border-bottom: 0;
         }
@@ -589,6 +610,8 @@ export default function WebLeaderboard() {
         }
 
         .table-avatar-img {
+          position: relative;
+          overflow: hidden;
           width: 42px;
           height: 42px;
           flex: 0 0 42px;
@@ -657,6 +680,7 @@ export default function WebLeaderboard() {
           .podium-card-rank-3 { order: 3; }
           .leaderboard-top-controls { grid-template-columns: 1fr; }
           .rank-row-item { grid-template-columns: 50px 1.5fr 80px; }
+          .rank-row-overall { grid-template-columns: 50px 1fr 80px; }
           .col-record { display: none; }
           .leaderboard-page { padding: 16px 5px; }
         }
@@ -741,7 +765,14 @@ export default function WebLeaderboard() {
                   setLeaderboardData(null);
                 }}
               >
-                {category.categoryName || category.name || category.categoryCode}
+                  <span className="cat-tab-labels">
+                    <span>
+                      {category.categoryName || category.name || category.categoryCode}
+                    </span>
+                    <span className="cat-tab-age-group">
+                      {getAgeGroupLabel(category)}
+                    </span>
+                  </span>
               </button>
             ))}
           </nav>
@@ -756,7 +787,7 @@ export default function WebLeaderboard() {
                     selectedCategory?.categoryName ||
                     selectedCategory?.name ||
                     "Leaderboard"
-                  }`}
+                  } · ${selectedCategory ? getAgeGroupLabel(selectedCategory) : ""}`}
             </div>
             <span className="season-sub">
               {viewMode === "overall"
@@ -831,15 +862,31 @@ export default function WebLeaderboard() {
                         aria-label={entry.player.name}
                       >
                         {initials}
+                        {entry.player.profileImageUrl && (
+                          <img
+                            src={resolveApiAssetUrl(entry.player.profileImageUrl)}
+                            alt={`${entry.player.name} profile`}
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        )}
                       </div>
                       <div className="player-podium-name">
                         {entry.player.name}
                       </div>
-                      <div className="player-podium-org">
-                        {viewMode === "overall"
-                          ? `${entry.awardCount} ranking award${entry.awardCount === 1 ? "" : "s"}`
-                          : `Registration #${entry.registrationId}`}
-                      </div>
+                      {viewMode !== "overall" && (
+                        <div className="player-podium-org">
+                          Registration #{entry.registrationId}
+                        </div>
+                      )}
                       <div className="podium-stats-box">
                         {viewMode === "overall" ? (
                           <>Accumulated <b>all categories</b></>
@@ -867,6 +914,8 @@ export default function WebLeaderboard() {
                       selectedCategory?.categoryName ||
                       selectedCategory?.name ||
                       "Category"
+                    } · ${
+                      selectedCategory ? getAgeGroupLabel(selectedCategory) : ""
                     } Standings`}
               </div>
               <button
@@ -884,7 +933,7 @@ export default function WebLeaderboard() {
               {remainingPlayers.length > 0 ? (
                 remainingPlayers.map((player) => (
                   <div
-                    className="rank-row-item"
+                    className={`rank-row-item ${viewMode === "overall" ? "rank-row-overall" : ""}`}
                     key={player.registrationId ?? player.player.id}
                   >
                     <div className="col-rank">
@@ -916,24 +965,38 @@ export default function WebLeaderboard() {
                             .join("")
                             .slice(0, 2)
                             .toUpperCase()}
+                          {player.player.profileImageUrl && (
+                            <img
+                              src={resolveApiAssetUrl(player.player.profileImageUrl)}
+                              alt={`${player.player.name} profile`}
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none";
+                              }}
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                              }}
+                            />
+                          )}
                         </div>
                       <div className="row-player-details">
                           <div className="row-player-name">
                             {player.player.name}
                           </div>
-                          <div className="row-player-org">
-                            {viewMode === "overall"
-                              ? `${player.awardCount} ranking award${player.awardCount === 1 ? "" : "s"}`
-                              : `Registration #${player.registrationId}`}
-                          </div>
+                          {viewMode !== "overall" && (
+                            <div className="row-player-org">
+                              Registration #{player.registrationId}
+                            </div>
+                          )}
                       </div>
                     </div>
 
-                    <div className="col-record">
-                      {viewMode === "overall"
-                        ? `${player.awardCount} award${player.awardCount === 1 ? "" : "s"}`
-                        : player.label}
-                    </div>
+                    {viewMode !== "overall" && (
+                      <div className="col-record">{player.label}</div>
+                    )}
 
                     <div className="col-pts">
                         {Number(player.points).toLocaleString()}
