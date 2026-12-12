@@ -652,8 +652,7 @@ export default function EnrollmentsPage() {
               <th style={{ padding: "14px 16px" }}>Player ID</th>
               <th style={{ padding: "14px 16px" }}>Player Name</th>
               <th style={{ padding: "14px 16px" }}>Tournament Name</th>
-              <th style={{ padding: "14px 16px" }}>Play Format</th>
-              <th style={{ padding: "14px 16px" }}>Age group</th>
+              <th style={{ padding: "14px 16px" }}>Play Format / Age Group</th>
               {activeRecordType === "registrations" ? (
                 <>
                   <th style={{ padding: "14px 16px" }}>Registered Date</th>
@@ -704,22 +703,31 @@ export default function EnrollmentsPage() {
                     {row.playerName}
                   </td>
                   <td style={{ padding: "14px 16px" }}>{row.tournamentName}</td>
-                  <td style={{ padding: "14px 16px" }}>{row.format}</td>
                   <td style={{ padding: "14px 16px" }}>
-                    <span
+                    <div
                       style={{
-                        display: "inline-block",
-                        padding: "4px 9px",
-                        borderRadius: "999px",
-                        backgroundColor: "#f1f5f9",
-                        color: "#475569",
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: "7px",
                       }}
                     >
-                      {row.ageGroup}
-                    </span>
+                      <span>{row.format}</span>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          padding: "4px 9px",
+                          borderRadius: "999px",
+                          backgroundColor: "#f1f5f9",
+                          color: "#475569",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {row.ageGroup}
+                      </span>
+                    </div>
                   </td>
                   {activeRecordType === "registrations" ? (
                     <>
@@ -909,7 +917,7 @@ export default function EnrollmentsPage() {
             ) : (
               <tr>
                 <td
-                  colSpan={activeRecordType === "registrations" ? 10 : 13}
+                  colSpan={activeRecordType === "registrations" ? 9 : 12}
                   style={{
                     padding: "40px",
                     textAlign: "center",
@@ -932,7 +940,7 @@ export default function EnrollmentsPage() {
                 style={{ borderBottom: "1px solid #f1f5f9", height: "47px" }}
               >
                 <td
-                  colSpan={activeRecordType === "registrations" ? 6 : 10}
+                  colSpan={activeRecordType === "registrations" ? 5 : 9}
                   style={{ padding: "14px 16px", color: "transparent" }}
                 >
                   -
