@@ -9,6 +9,8 @@ import {
 import { getPublicCategoryDraw } from "../api/matchesApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
 import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
+import MatchScheduleCard from "../components/MatchScheduleCard";
+import { flattenDrawMatches, isMatchLive } from "../utils/matchStatus";
 import NyxLoading from "../../../core/components/NyxLoading";
 
 const PUBLIC_BRACKET_COLUMN_WIDTH = 250;
@@ -923,6 +925,9 @@ export default function WebMatches() {
   const [availableTournaments, setAvailableTournaments] = useState([]);
   const [tournamentLoadError, setTournamentLoadError] = useState("");
   const [loadingTournaments, setLoadingTournaments] = useState(true);
+  const [liveMatches, setLiveMatches] = useState([]);
+  const [liveMatchesLoading, setLiveMatchesLoading] = useState(true);
+  const [liveMatchesError, setLiveMatchesError] = useState("");
   const [publishedDraw, setPublishedDraw] = useState(null);
   const [drawLoading, setDrawLoading] = useState(false);
   const [drawLoadError, setDrawLoadError] = useState("");
@@ -982,6 +987,69 @@ export default function WebMatches() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (loadingTournaments) return undefined;
+    let cancelled = false;
+    let refreshTimer;
+
+    async function refreshLiveMatches() {
+      setLiveMatchesLoading(true);
+      setLiveMatchesError("");
+      try {
+        const categoryRecords = availableTournaments.flatMap((tournament) =>
+          (Array.isArray(tournament.categories) ? tournament.categories : [])
+            .filter((category) => category.id != null)
+            .map((category) => ({ tournament, category })),
+        );
+        const results = await Promise.allSettled(
+          categoryRecords.map(async ({ tournament, category }) => {
+            const draw = await getPublicCategoryDraw(category.id);
+            if (!draw) return [];
+            return flattenDrawMatches(draw)
+              .filter(isMatchLive)
+              .map((match) => ({ match, draw, tournament, category }));
+          }),
+        );
+        if (cancelled) return;
+
+        const failedRequests = results.filter(
+          (result) => result.status === "rejected",
+        ).length;
+        setLiveMatches(
+          results.flatMap((result) =>
+            result.status === "fulfilled" ? result.value : [],
+          ),
+        );
+        if (failedRequests > 0) {
+          setLiveMatchesError(
+            `Unable to refresh live matches for ${failedRequests} ${
+              failedRequests === 1 ? "category" : "categories"
+            }.`,
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLiveMatchesError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load public live matches.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLiveMatchesLoading(false);
+          refreshTimer = window.setTimeout(refreshLiveMatches, 30000);
+        }
+      }
+    }
+
+    refreshLiveMatches();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(refreshTimer);
+    };
+  }, [availableTournaments, loadingTournaments]);
 
   useEffect(() => {
     const categoryId = selectedCategory?.id;
@@ -2041,6 +2109,82 @@ export default function WebMatches() {
                 {currentData.desc || selectedTournament?.description || ""}
               </p>
             </div>
+          </section>
+
+          <section
+            aria-labelledby="public-live-matches-heading"
+            style={{
+              marginTop: "16px",
+              padding: "18px",
+              border: "1px solid #fecaca",
+              borderRadius: "12px",
+              background: "#fff",
+              boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "9px",
+                marginBottom: "12px",
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: "9px",
+                  height: "9px",
+                  borderRadius: "50%",
+                  background: "#dc2626",
+                  boxShadow: "0 0 0 4px #fee2e2",
+                }}
+              />
+              <h2
+                id="public-live-matches-heading"
+                style={{ margin: 0, fontSize: "18px" }}
+              >
+                Live matches
+              </h2>
+              <span style={{ color: "#64748b", fontSize: "12px" }}>
+                Updates automatically
+              </span>
+            </div>
+            {liveMatchesError && (
+              <p role="alert" style={{ color: "#b91c1c", fontSize: "13px" }}>
+                {liveMatchesError}
+              </p>
+            )}
+            {liveMatchesLoading && liveMatches.length === 0 ? (
+              <NyxLoading label="Loading live matches..." size={100} />
+            ) : liveMatches.length === 0 ? (
+              <p role="status" style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+                {liveMatchesError
+                  ? "Live matches could not be refreshed."
+                  : "There are no live matches right now."}
+              </p>
+            ) : (
+              <div style={{ display: "grid", gap: "12px" }}>
+                {liveMatches.map((record, index) => (
+                  <div
+                    key={`${record.category.id}-${record.match.id ?? record.match.matchId ?? index}`}
+                    style={{ display: "grid", gap: "7px" }}
+                  >
+                    <strong style={{ color: "#334155", fontSize: "12px" }}>
+                      {record.tournament.title} · {getCategoryCode(record.category)}{" "}
+                      {getCategoryName(record.category)} ·{" "}
+                      {getAgeGroupLabel(record.category)}
+                    </strong>
+                    <MatchScheduleCard
+                      match={record.match}
+                      drawId={record.draw.id ?? record.draw.drawId}
+                      showScheduleButton={false}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <section
