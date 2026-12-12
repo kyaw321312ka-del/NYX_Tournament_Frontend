@@ -366,21 +366,25 @@ export default function EnrollmentsPage() {
     setProofError("");
   };
 
-  const formatOptions = [
-    ...new Set(
-      [
-        ...enrollments.map((item) => item.format),
-        formatFilter === "All" ? "" : formatFilter,
-      ].filter(Boolean),
-    ),
-  ];
+  const formatAgeGroupOptions = new Map(
+    enrollments.map((item) => [
+      JSON.stringify([item.format, item.ageGroup]),
+      { format: item.format, ageGroup: item.ageGroup },
+    ]),
+  );
+  if (formatFilter !== "All" && !formatAgeGroupOptions.has(formatFilter)) {
+    const [format, ageGroup] = JSON.parse(formatFilter);
+    formatAgeGroupOptions.set(formatFilter, { format, ageGroup });
+  }
+  const formatOptions = [...formatAgeGroupOptions.entries()];
   const filteredData = enrollments.filter((item) => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const matchesSearch =
       item.playerName.toLowerCase().includes(normalizedQuery) ||
       item.tournamentName.toLowerCase().includes(normalizedQuery);
     const matchesFormat =
-      formatFilter === "All" || item.format === formatFilter;
+      formatFilter === "All" ||
+      JSON.stringify([item.format, item.ageGroup]) === formatFilter;
     return matchesSearch && matchesFormat;
   });
   const currentRows = isLoadingRecords ? [] : filteredData;
@@ -519,7 +523,7 @@ export default function EnrollmentsPage() {
             flexWrap: "wrap",
           }}
         >
-          {/* Play Format Dropdown Filter */}
+          {/* Play Format and Age Group Dropdown Filter */}
           <select
             value={formatFilter}
             onChange={(e) => {
@@ -538,10 +542,10 @@ export default function EnrollmentsPage() {
               cursor: "pointer",
             }}
           >
-            <option value="All">Format: All Play Formats</option>
-            {formatOptions.map((format) => (
-              <option key={format} value={format}>
-                {format}
+            <option value="All">Format / Age Group: All</option>
+            {formatOptions.map(([value, option]) => (
+              <option key={value} value={value}>
+                {option.format} · {option.ageGroup}
               </option>
             ))}
           </select>
@@ -651,8 +655,15 @@ export default function EnrollmentsPage() {
               <th style={{ padding: "14px 16px" }}>Registration ID</th>
               <th style={{ padding: "14px 16px" }}>Player ID</th>
               <th style={{ padding: "14px 16px" }}>Player Name</th>
-              <th style={{ padding: "14px 16px" }}>Tournament Name</th>
-              <th style={{ padding: "14px 16px" }}>Play Format / Age Group</th>
+              <th style={{ padding: "14px 16px" }}>Tournament</th>
+              <th
+                style={{
+                  padding: "14px 16px",
+                  verticalAlign: "middle",
+                }}
+              >
+                Categories
+              </th>
               {activeRecordType === "registrations" ? (
                 <>
                   <th style={{ padding: "14px 16px" }}>Registered Date</th>
@@ -660,10 +671,8 @@ export default function EnrollmentsPage() {
                 </>
               ) : (
                 <>
-                  <th style={{ padding: "14px 16px" }}>Payment Amount</th>
+                  <th style={{ padding: "14px 16px" }}>Payment Details</th>
                   <th style={{ padding: "14px 16px" }}>Submission Date</th>
-                  <th style={{ padding: "14px 16px" }}>Payment Method</th>
-                  <th style={{ padding: "14px 16px" }}>Payment Proof</th>
                   <th style={{ padding: "14px 16px" }}>Payment Status</th>
                 </>
               )}
@@ -703,12 +712,17 @@ export default function EnrollmentsPage() {
                     {row.playerName}
                   </td>
                   <td style={{ padding: "14px 16px" }}>{row.tournamentName}</td>
-                  <td style={{ padding: "14px 16px" }}>
+                  <td
+                    style={{
+                      padding: "14px 16px",
+                      verticalAlign: "middle",
+                    }}
+                  >
                     <div
                       style={{
                         display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
+                        flexDirection: "column",
+                        alignItems: "flex-start",
                         gap: "7px",
                       }}
                     >
@@ -768,49 +782,52 @@ export default function EnrollmentsPage() {
                       <td
                         style={{
                           padding: "14px 16px",
-                          fontWeight: "bold",
-                          color: "#16a34a",
                         }}
                       >
-                        {row.amount}
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-start",
+                            gap: "7px",
+                          }}
+                        >
+                          <strong style={{ color: "#16a34a" }}>{row.amount}</strong>
+                          <span
+                            style={{
+                              backgroundColor: "#f1f5f9",
+                              padding: "3px 8px",
+                              borderRadius: "4px",
+                              fontSize: "11px",
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {row.method}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openPaymentProof(row)}
+                            disabled={!row.proofImageUrl}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              padding: "6px 9px",
+                              backgroundColor: row.proofImageUrl ? "#eff6ff" : "#f1f5f9",
+                              color: row.proofImageUrl ? "#1d4ed8" : "#94a3b8",
+                              border: "1px solid #bfdbfe",
+                              borderRadius: "6px",
+                              cursor: row.proofImageUrl ? "pointer" : "not-allowed",
+                              fontSize: "11px",
+                            }}
+                          >
+                            <VisibilityOutlinedIcon style={{ fontSize: "14px" }} />
+                            {row.proofImageUrl ? "View proof" : "No proof"}
+                          </button>
+                        </div>
                       </td>
                       <td style={{ padding: "14px 16px", color: "#64748b" }}>
                         {row.date}
-                      </td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <span
-                          style={{
-                            backgroundColor: "#f1f5f9",
-                            padding: "3px 8px",
-                            borderRadius: "4px",
-                            fontSize: "11px",
-                            fontWeight: "bold",
-                          }}
-                        >
-                          {row.method}
-                        </span>
-                      </td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <button
-                          type="button"
-                          onClick={() => openPaymentProof(row)}
-                          disabled={!row.proofImageUrl}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "5px",
-                            padding: "6px 9px",
-                            backgroundColor: row.proofImageUrl ? "#eff6ff" : "#f1f5f9",
-                            color: row.proofImageUrl ? "#1d4ed8" : "#94a3b8",
-                            border: "1px solid #bfdbfe",
-                            borderRadius: "6px",
-                            cursor: row.proofImageUrl ? "pointer" : "not-allowed",
-                            fontSize: "11px",
-                          }}
-                        >
-                          <VisibilityOutlinedIcon style={{ fontSize: "14px" }} />
-                          {row.proofImageUrl ? "View proof" : "No proof"}
-                        </button>
                       </td>
                       <td style={{ padding: "14px 16px", textTransform: "capitalize" }}>
                         {row.status}
@@ -917,7 +934,7 @@ export default function EnrollmentsPage() {
             ) : (
               <tr>
                 <td
-                  colSpan={activeRecordType === "registrations" ? 9 : 12}
+                  colSpan={activeRecordType === "registrations" ? 9 : 10}
                   style={{
                     padding: "40px",
                     textAlign: "center",
@@ -940,7 +957,7 @@ export default function EnrollmentsPage() {
                 style={{ borderBottom: "1px solid #f1f5f9", height: "47px" }}
               >
                 <td
-                  colSpan={activeRecordType === "registrations" ? 5 : 9}
+                  colSpan={activeRecordType === "registrations" ? 5 : 7}
                   style={{ padding: "14px 16px", color: "transparent" }}
                 >
                   -
