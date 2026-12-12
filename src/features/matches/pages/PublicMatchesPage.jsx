@@ -8,6 +8,7 @@ import {
 } from "@mui/icons-material";
 import { getPublicCategoryDraw } from "../api/matchesApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import NyxLoading from "../../../core/components/NyxLoading";
 
 const PUBLIC_BRACKET_COLUMN_WIDTH = 250;
@@ -499,7 +500,8 @@ function BracketModal({
               {tournamentName}
             </h2>
             <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: "13px" }}>
-              {getCategoryCode(category)} · {getCategoryName(category)}
+              {getCategoryCode(category)} · {getCategoryName(category)} ·{" "}
+              {getAgeGroupLabel(category)}
             </p>
           </div>
           <button
@@ -1267,6 +1269,19 @@ export default function WebMatches() {
           transition: all 0.2s ease;
         }
 
+        .category-tab-labels {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+        }
+
+        .category-age-group {
+          font-size: 10px;
+          font-weight: 600;
+          opacity: 0.8;
+        }
+
         .category-tab:hover {
           border-color: #ae1236;
           color: #ae1236;
@@ -1981,7 +1996,12 @@ export default function WebMatches() {
                 }}
               >
                 <span className="category-code">{getCategoryCode(category)}</span>
-                <span className="category-full">{getCategoryName(category)}</span>
+                <span className="category-tab-labels">
+                  <span className="category-full">{getCategoryName(category)}</span>
+                  <span className="category-age-group">
+                    {getAgeGroupLabel(category)}
+                  </span>
+                </span>
               </button>
             ))}
           </nav>
@@ -2043,7 +2063,7 @@ export default function WebMatches() {
               </h2>
               <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
                 {selectedCategory
-                  ? `${getCategoryName(selectedCategory)} · ${selectedTournamentName}`
+                  ? `${getCategoryName(selectedCategory)} · ${getAgeGroupLabel(selectedCategory)} · ${selectedTournamentName}`
                   : "Select a tournament category to view its matches."}
               </p>
             </div>
