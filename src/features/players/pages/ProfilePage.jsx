@@ -8,6 +8,7 @@ import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import LockResetRoundedIcon from "@mui/icons-material/LockResetRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SaveRoundedIcon from "@mui/icons-material/SaveRounded";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import SportsTennisRoundedIcon from "@mui/icons-material/SportsTennisRounded";
@@ -144,6 +145,7 @@ export default function Profile() {
   const [showImageMenu, setShowImageMenu] = useState(false);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileBaseline, setProfileBaseline] = useState(user || {});
 
@@ -617,6 +619,7 @@ export default function Profile() {
       setProfileImageFile(null);
       setFrontIdFile(null);
       setBackIdFile(null);
+      setIsEditing(false);
       setSaved(true);
       setShowSavePasswordModal(false);
       setConfirmPasswordInput("");
@@ -757,7 +760,9 @@ export default function Profile() {
         >
           <div style={{ position: "relative", marginBottom: "14px" }}>
             <div
-              onClick={() => setShowImageMenu(!showImageMenu)}
+              onClick={() => {
+                if (isEditing) setShowImageMenu(!showImageMenu);
+              }}
               style={{
                 width: "96px",
                 height: "96px",
@@ -765,7 +770,7 @@ export default function Profile() {
                 background: "#0f172a",
                 border: "3px solid #ae1236",
                 overflow: "hidden",
-                cursor: "pointer",
+                cursor: isEditing ? "pointer" : "default",
                 display: "grid",
                 placeItems: "center",
                 position: "relative",
@@ -810,7 +815,7 @@ export default function Profile() {
               <VerifiedRoundedIcon style={{ fontSize: "14px" }} />
             </div>
 
-            {showImageMenu && (
+            {isEditing && showImageMenu && (
               <div
                 style={{
                   position: "absolute",
@@ -842,6 +847,7 @@ export default function Profile() {
                     type="file"
                     accept="image/*"
                     onChange={handleProfileImageChange}
+                    disabled={!isEditing || isSavingProfile}
                     style={{ display: "none" }}
                   />
                 </label>
@@ -1051,6 +1057,33 @@ export default function Profile() {
                 Update your certified athlete details and competition divisions.
               </p>
             </div>
+            {!isEditing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMessage("");
+                  setIsEditing(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "7px",
+                  padding: "9px 14px",
+                  border: "none",
+                  borderRadius: "9px",
+                  background: "#ae1236",
+                  color: "#fff",
+                  fontSize: "12px",
+                  fontWeight: "800",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <EditRoundedIcon style={{ fontSize: "16px" }} />
+                Edit Profile
+              </button>
+            )}
           </div>
 
           <div
@@ -1077,6 +1110,7 @@ export default function Profile() {
                 type="text"
                 value={player.fullName}
                 onChange={(e) => updateField("fullName", e.target.value)}
+                disabled={!isEditing || isSavingProfile}
                 style={{
                   width: "100%",
                   padding: "11px 12px",
@@ -1101,13 +1135,14 @@ export default function Profile() {
               >
                 Gender
               </label>
-              <input
-                type="text"
-                value={player.gender}
+              <select
+                value={String(player.gender || "").toLowerCase()}
                 onChange={(e) => updateField("gender", e.target.value)}
+                disabled={!isEditing || isSavingProfile}
                 style={{
                   width: "100%",
                   padding: "12px 14px",
+                  backgroundColor: "#fff",
                   borderRadius: "10px",
                   border: "1px solid #cbd5e1",
                   fontSize: "14px",
@@ -1115,7 +1150,11 @@ export default function Profile() {
                   outline: "none",
                   boxSizing: "border-box",
                 }}
-              />
+              >
+                <option value="">Select gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
             </div>
             <div>
               <label
@@ -1132,6 +1171,7 @@ export default function Profile() {
               <input
                 type="date"
                 value={birthday}
+                disabled={!isEditing || isSavingProfile}
                 onChange={(e) => {
                   setBirthday(e.target.value);
                   setSaved(false);
@@ -1164,6 +1204,7 @@ export default function Profile() {
                 type="text"
                 value={player.phone}
                 onChange={(e) => updateField("phone", e.target.value)}
+                disabled={!isEditing || isSavingProfile}
                 style={{
                   width: "100%",
                   padding: "11px 12px",
@@ -1192,6 +1233,7 @@ export default function Profile() {
                 type="email"
                 value={player.email}
                 onChange={(e) => updateField("email", e.target.value)}
+                disabled={!isEditing || isSavingProfile}
                 style={{
                   width: "100%",
                   padding: "11px 12px",
@@ -1220,6 +1262,7 @@ export default function Profile() {
                 type="text"
                 value={player.club}
                 onChange={(e) => updateField("club", e.target.value)}
+                disabled={!isEditing || isSavingProfile}
                 style={{
                   width: "100%",
                   padding: "11px 12px",
@@ -1248,6 +1291,7 @@ export default function Profile() {
                 type="text"
                 value={player.address}
                 onChange={(e) => updateField("address", e.target.value)}
+                disabled={!isEditing || isSavingProfile}
                 style={{
                   width: "100%",
                   padding: "11px 12px",
@@ -1319,6 +1363,7 @@ export default function Profile() {
                   <button
                     type="button"
                     onClick={() => removeCategory(category)}
+                    disabled={!isEditing || isSavingProfile}
                     style={{
                       background: "none",
                       border: "none",
@@ -1336,11 +1381,13 @@ export default function Profile() {
             {categories.length < 3 && (
               <select
                 value=""
+                disabled={
+                  !isEditing || isSavingProfile || categoryOptions.length === 0
+                }
                 onChange={(e) => {
                   addCategory(e.target.value);
                   e.target.value = "";
                 }}
-                disabled={categoryOptions.length === 0}
                 style={{
                   width: "100%",
                   padding: "10px 12px",
@@ -1538,6 +1585,7 @@ export default function Profile() {
                     setFrontIdFile(event.target.files?.[0] || null);
                     setSaved(false);
                   }}
+                  disabled={!isEditing || isSavingProfile}
                   style={{ display: "block", marginTop: "6px" }}
                 />
               </label>
@@ -1622,6 +1670,7 @@ export default function Profile() {
                     setBackIdFile(event.target.files?.[0] || null);
                     setSaved(false);
                   }}
+                  disabled={!isEditing || isSavingProfile}
                   style={{ display: "block", marginTop: "6px" }}
                 />
               </label>
@@ -1629,18 +1678,20 @@ export default function Profile() {
           </div>
 
           {/* Cancel & Save Changes Buttons placed properly under Section B */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "10px",
-              borderTop: "1px solid #eef0f3",
-              paddingTop: "16px",
-              flexWrap: "wrap",
-            }}
-          >
+          {isEditing && (
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                borderTop: "1px solid #eef0f3",
+                paddingTop: "16px",
+                flexWrap: "wrap",
+              }}
+            >
             <button
               type="button"
+              disabled={isSavingProfile}
               onClick={() => {
                 setPlayer({
                   fullName: profileBaseline.name || "",
@@ -1670,6 +1721,8 @@ export default function Profile() {
                 setProfileImageFile(null);
                 setFrontIdFile(null);
                 setBackIdFile(null);
+                setShowImageMenu(false);
+                setIsEditing(false);
                 setSaved(false);
                 setMessage("Changes have been cancelled.");
               }}
@@ -1712,7 +1765,8 @@ export default function Profile() {
               <SaveRoundedIcon style={{ fontSize: "17px" }} />{" "}
               {isSavingProfile ? "Saving..." : "Save Changes"}
             </button>
-          </div>
+            </div>
+          )}
 
           {message && (
             <div
