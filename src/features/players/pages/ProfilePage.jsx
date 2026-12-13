@@ -2066,6 +2066,10 @@ export default function Profile() {
                         display: "flex",
                         flexDirection: "column",
                         gap: "9px",
+                        maxHeight: "360px",
+                        overflowY: "auto",
+                        overscrollBehaviorY: "contain",
+                        paddingRight: "4px",
                       }}
                     >
                       {group.invitations.map((invitation) => {
