@@ -1324,12 +1324,21 @@ export default function TournamentDetailsPage() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
               marginBottom: "18px",
               borderBottom: "1px solid #f1f5f9",
               paddingBottom: "14px",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
               <span
                 style={{
                   width: "28px",
@@ -2218,6 +2227,68 @@ export default function TournamentDetailsPage() {
               >
                 Event Categories & Match Requirements
               </h2>
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  color: "#334155",
+                  fontSize: "11px",
+                  fontWeight: "bold",
+                }}
+              >
+                Category Code *
+                <select
+                  aria-label="Jump to category by code"
+                  defaultValue=""
+                  disabled={categories.length === 0}
+                  onChange={(event) => {
+                    const categoryElement = document.getElementById(
+                      `tournament-category-${event.target.value}`,
+                    );
+                    categoryElement?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "start",
+                    });
+                    event.target.value = "";
+                  }}
+                  style={{
+                    maxWidth: "240px",
+                    padding: "8px 10px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "7px",
+                    background: "#fff",
+                    color: "#334155",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    cursor: categories.length === 0 ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <option value="">Find category...</option>
+                  {categories.map((category, index) => {
+                    const ageGroupName =
+                      availableAgeGroups.find(
+                        (ageGroup) =>
+                          String(ageGroup.id) === String(category.ageGroup),
+                      )?.name ||
+                      category.source?.ageGroup?.name ||
+                      category.source?.ageGroupName;
+                    const optionLabel = [
+                      category.code || "No code",
+                      category.name || "Category",
+                      ageGroupName,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+
+                    return (
+                      <option key={`${category.code}-${index}`} value={index}>
+                        {optionLabel}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
             </div>
             {isEditing && (
               <button
@@ -2314,7 +2385,9 @@ export default function TournamentDetailsPage() {
               return (
                 <div
                   key={idx}
+                  id={`tournament-category-${idx}`}
                   style={{
+                    scrollMarginTop: "16px",
                     backgroundColor: "#f8fafc",
                     border: "1px solid #e2e8f0",
                     borderRadius: "12px",

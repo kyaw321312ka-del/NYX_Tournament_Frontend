@@ -2327,7 +2327,15 @@ export default function Profile() {
           </div>
 
           <div
-            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              maxHeight: "360px",
+              overflowY: "auto",
+              overscrollBehaviorY: "contain",
+              paddingRight: "4px",
+            }}
           >
             {paymentProofError && (
               <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>
