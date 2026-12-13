@@ -23,7 +23,7 @@ import {
 export default function Enroll() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { session } = useAuth();
+  const { session, refreshUser } = useAuth();
   const tournamentData = location.state?.tournament;
   const categoryData = location.state?.category; // e.g. "Men's Singles" or "Mixed Doubles"
   const categoryName =
@@ -49,6 +49,12 @@ export default function Enroll() {
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [paymentMethodsLoading, setPaymentMethodsLoading] = useState(true);
   const [paymentMethodsError, setPaymentMethodsError] = useState("");
+  const [identityVerificationStatus, setIdentityVerificationStatus] =
+    useState("");
+  const [identityVerificationLoading, setIdentityVerificationLoading] =
+    useState(true);
+  const [identityVerificationError, setIdentityVerificationError] =
+    useState("");
   const [selectedGateway, setSelectedGateway] = useState(null);
   const [copied, setCopied] = useState(false);
   const [slipFile, setSlipFile] = useState(null);
@@ -110,6 +116,41 @@ export default function Enroll() {
     normalizedCategory.includes("doubles") ||
     normalizedCategory.includes("pair") ||
     normalizedCategory.includes("xd");
+  const canEnroll =
+    identityVerificationStatus.trim().toLowerCase() === "approved";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadIdentityVerification() {
+      setIdentityVerificationLoading(true);
+      setIdentityVerificationError("");
+      try {
+        const user = await refreshUser();
+        if (!cancelled) {
+          setIdentityVerificationStatus(
+            user.identityDocuments?.verificationStatus || "",
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setIdentityVerificationStatus("");
+          setIdentityVerificationError(
+            error instanceof Error
+              ? error.message
+              : "Unable to verify your identity status.",
+          );
+        }
+      } finally {
+        if (!cancelled) setIdentityVerificationLoading(false);
+      }
+    }
+
+    loadIdentityVerification();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshUser]);
 
   const currentPayment =
     paymentMethods.find((method) => method.id === selectedGateway) || null;
@@ -354,6 +395,16 @@ export default function Enroll() {
       return;
     }
 
+    if (registrationId == null && !canEnroll) {
+      setErrorMessage(
+        identityVerificationError
+          ? `Unable to confirm identity approval. ${identityVerificationError}`
+          : "Identity verification must be Approved before you can enroll in a tournament category.",
+      );
+      setShowErrorModal(true);
+      return;
+    }
+
     if (registrationLookupLoading) {
       return;
     }
@@ -541,6 +592,55 @@ export default function Enroll() {
               Secure your slot & complete registration fee payment for upcoming
               seeded brackets.
             </p>
+            {identityVerificationLoading ? (
+              <p
+                role="status"
+                style={{
+                  margin: "10px 0 0",
+                  color: "#475569",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                }}
+              >
+                Checking identity verification status...
+              </p>
+            ) : !canEnroll ? (
+              <div
+                role="alert"
+                style={{
+                  marginTop: "10px",
+                  padding: "12px 14px",
+                  border: "1px solid #fecaca",
+                  borderRadius: "8px",
+                  background: "#fef2f2",
+                  color: "#991b1b",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                }}
+              >
+                {identityVerificationError
+                  ? `Unable to confirm your identity verification status: ${identityVerificationError}`
+                  : `Your identity verification status is ${
+                      identityVerificationStatus || "Pending"
+                    }. Only players with Approved identity verification can enroll.`}{" "}
+                <button
+                  type="button"
+                  onClick={() => navigate("/profile")}
+                  style={{
+                    marginLeft: "4px",
+                    padding: 0,
+                    border: "none",
+                    background: "none",
+                    color: "#991b1b",
+                    font: "inherit",
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                  }}
+                >
+                  View your profile
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <form
@@ -1341,6 +1441,8 @@ export default function Enroll() {
               disabled={
                 isSubmitting ||
                 isChangingPartner ||
+                (registrationId == null &&
+                  (identityVerificationLoading || !canEnroll)) ||
                 registrationLookupLoading ||
                 Boolean(registrationLookupError) ||
                 registrationStatus === "confirmed" ||
@@ -1363,6 +1465,8 @@ export default function Enroll() {
                 opacity:
                   isSubmitting ||
                   isChangingPartner ||
+                  (registrationId == null &&
+                    (identityVerificationLoading || !canEnroll)) ||
                   registrationLookupLoading ||
                   Boolean(registrationLookupError) ||
                   registrationStatus === "confirmed" ||
@@ -1385,6 +1489,10 @@ export default function Enroll() {
                 ? "PROCESSING..."
                 : isChangingPartner
                   ? "CANCELLING REGISTRATION..."
+                : registrationId == null && identityVerificationLoading
+                  ? "CHECKING IDENTITY STATUS..."
+                : registrationId == null && !canEnroll
+                ? "IDENTITY APPROVAL REQUIRED"
                 : registrationLookupLoading
                   ? "CHECKING REGISTRATION..."
                 : isDoublesCategory && registrationId == null && !partnerInvitation
