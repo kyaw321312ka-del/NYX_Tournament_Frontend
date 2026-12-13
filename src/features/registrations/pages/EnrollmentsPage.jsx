@@ -52,6 +52,20 @@ function formatPaymentAmount(amount, currency) {
   return `${formattedAmount} ${currency || ""}`.trim();
 }
 
+function getTeamName(members, creator) {
+  const teamNames = [
+    ...new Set(
+      members
+        .map((member) => member.clubName || member.profile?.clubName)
+        .filter((name) => typeof name === "string")
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const creatorTeam = creator?.clubName || creator?.profile?.clubName;
+  return teamNames.join(" & ") || creatorTeam?.trim() || "—";
+}
+
 function mapAdminPayment(payment) {
   const registration = payment.registration || {};
   const category = registration.category || {};
@@ -83,6 +97,7 @@ function mapAdminPayment(payment) {
       (registration.creator?.id != null
         ? `#NYX-${registration.creator.id}`
         : "—"),
+    team: getTeamName(members, registration.creator),
     tournamentName: category.tournament?.title || "Unknown tournament",
     format: category.categoryName || category.categoryCode || "Unknown category",
     ageGroup:
@@ -125,6 +140,7 @@ function mapAdminRegistration(registration) {
       (registration.creator?.id != null
         ? `#NYX-${registration.creator.id}`
         : "—"),
+    team: getTeamName(members, registration.creator),
     tournamentName: category.tournament?.title || "Unknown tournament",
     format: category.categoryName || category.categoryCode || "Unknown category",
     ageGroup:
@@ -655,6 +671,7 @@ export default function EnrollmentsPage() {
               <th style={{ padding: "14px 16px" }}>Registration ID</th>
               <th style={{ padding: "14px 16px" }}>Player ID</th>
               <th style={{ padding: "14px 16px" }}>Player Name</th>
+              <th style={{ padding: "14px 16px" }}>Team</th>
               <th style={{ padding: "14px 16px" }}>Tournament</th>
               <th
                 style={{
@@ -711,6 +728,7 @@ export default function EnrollmentsPage() {
                   >
                     {row.playerName}
                   </td>
+                  <td style={{ padding: "14px 16px" }}>{row.team}</td>
                   <td style={{ padding: "14px 16px" }}>{row.tournamentName}</td>
                   <td
                     style={{
@@ -934,7 +952,7 @@ export default function EnrollmentsPage() {
             ) : (
               <tr>
                 <td
-                  colSpan={activeRecordType === "registrations" ? 9 : 10}
+                  colSpan={activeRecordType === "registrations" ? 10 : 11}
                   style={{
                     padding: "40px",
                     textAlign: "center",
@@ -957,7 +975,7 @@ export default function EnrollmentsPage() {
                 style={{ borderBottom: "1px solid #f1f5f9", height: "47px" }}
               >
                 <td
-                  colSpan={activeRecordType === "registrations" ? 5 : 7}
+                  colSpan={activeRecordType === "registrations" ? 6 : 8}
                   style={{ padding: "14px 16px", color: "transparent" }}
                 >
                   -
