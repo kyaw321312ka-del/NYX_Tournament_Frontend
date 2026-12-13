@@ -91,6 +91,8 @@ export default function Profile() {
   const { session, refreshUser, signOut } = useAuth();
   const user = session?.user;
   const isAuthenticated = Boolean(session?.token);
+  const playerId =
+    user?.playerId || (user?.id != null ? `#NYX-${user.id}` : null);
   const totalRankingPoints = Number(user?.points);
   const rankingPosition = Number(user?.rankingPosition);
   const [loading, setLoading] = useState(true);
@@ -916,6 +918,21 @@ export default function Profile() {
               flexWrap: "wrap",
             }}
           >
+            {playerId && (
+              <div
+                style={{
+                  background: "#f1f5f9",
+                  color: "#334155",
+                  border: "1px solid #cbd5e1",
+                  padding: "5px 12px",
+                  borderRadius: "8px",
+                  fontSize: "11.5px",
+                  fontWeight: "800",
+                }}
+              >
+                Player ID: {playerId}
+              </div>
+            )}
             <div
               style={{
                 background: "#fff5f7",
