@@ -23,6 +23,7 @@ import {
   resolveApiAssetUrl,
 } from "../../../core/api/apiClient";
 import { getTournamentCategories } from "../../tournaments/api/tournamentApi";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import { updateCurrentUser } from "../../auth/api/authApi";
 import {
   getMyPayments,
@@ -2074,6 +2075,9 @@ export default function Profile() {
                     >
                       {group.invitations.map((invitation) => {
                         const otherUser = group.otherUser(invitation);
+                        const ageGroup = getAgeGroupLabel(
+                          invitation.category || {},
+                        );
                         return (
                           <article
                             key={invitation.id}
@@ -2145,7 +2149,11 @@ export default function Profile() {
                                 "Tournament"}{" "}
                               ·{" "}
                               {invitation.category?.categoryName ||
-                                "Category"}
+                                "Category"}{" "}
+                              ·{" "}
+                              {ageGroup === "Open / no age limit"
+                                ? "Open"
+                                : ageGroup}
                             </div>
                             {invitation.createdAt && (
                               <div
