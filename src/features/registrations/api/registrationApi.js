@@ -301,6 +301,32 @@ export async function getAdminRegistrations({
   };
 }
 
+export async function updateAdminRegistrationStatus(id, { status, reason } = {}) {
+  if (id == null || String(id).trim() === "") {
+    throw new Error("A registration ID is required.");
+  }
+  if (status !== "rejected") {
+    throw new Error("Unsupported registration status action.");
+  }
+
+  const response = await apiRequest(
+    `/admin/registrations/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status, reason }),
+    },
+  );
+  if (response?.success !== true || response.data?.id == null) {
+    throw new Error(
+      getErrorMessage(
+        response,
+        "The server did not confirm the registration rejection.",
+      ),
+    );
+  }
+  return response.data;
+}
+
 export async function getMyPayments({ page = 1, pageSize = 20 } = {}) {
   const query = new URLSearchParams({
     page: String(page),

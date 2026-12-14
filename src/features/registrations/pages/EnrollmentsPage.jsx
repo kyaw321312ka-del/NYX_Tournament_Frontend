@@ -11,7 +11,10 @@ import {
   rejectPayment,
   verifyPayment,
 } from "../../payments/api/paymentApi";
-import { getAdminRegistrations } from "../api/registrationApi";
+import {
+  getAdminRegistrations,
+  updateAdminRegistrationStatus,
+} from "../api/registrationApi";
 import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 
 const PAGE_SIZE = 20;
@@ -166,11 +169,12 @@ export default function EnrollmentsPage() {
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
-  const [updatingPaymentId, setUpdatingPaymentId] = useState(null);
+  const [updatingRecordId, setUpdatingRecordId] = useState(null);
 
   // Reject Modal States
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [selectedEnrollmentId, setSelectedEnrollmentId] = useState(null);
+  const [rejectActionType, setRejectActionType] = useState("payment");
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
 
@@ -236,7 +240,7 @@ export default function EnrollmentsPage() {
     };
   }, [activeRecordType, activeTab, currentPage]);
 
-  const updatePaymentStatusCount = (previousStatus, nextStatus) => {
+  const updateRecordStatusCount = (previousStatus, nextStatus) => {
     if (!previousStatus || !nextStatus || previousStatus === nextStatus) return;
     setStatusCounts((current) => {
       if (!current) return current;
@@ -297,12 +301,12 @@ export default function EnrollmentsPage() {
   );
 
   const handleApprove = async (id) => {
-    setUpdatingPaymentId(id);
+    setUpdatingRecordId(id);
     setActionError("");
     try {
       const updatedPayment = await verifyPayment(id);
       const previousStatus = enrollments.find((item) => item.id === id)?.status;
-      updatePaymentStatusCount(previousStatus, updatedPayment.status);
+      updateRecordStatusCount(previousStatus, updatedPayment.status);
       setEnrollments((current) =>
         activeTab === "submitted"
           ? current.filter((item) => item.id !== id)
@@ -329,12 +333,13 @@ export default function EnrollmentsPage() {
           : "Unable to approve payment.",
       );
     } finally {
-      setUpdatingPaymentId(null);
+      setUpdatingRecordId(null);
     }
   };
 
-  const openRejectModal = (id) => {
+  const openRejectModal = (id, actionType = "payment") => {
     setSelectedEnrollmentId(id);
+    setRejectActionType(actionType);
     setRejectReason("");
     setRejectError("");
     setActionError("");
@@ -347,10 +352,41 @@ export default function EnrollmentsPage() {
       return;
     }
 
-    setUpdatingPaymentId(selectedEnrollmentId);
+    setUpdatingRecordId(selectedEnrollmentId);
     setRejectError("");
     setActionError("");
     try {
+      if (rejectActionType === "registration") {
+        const previousStatus = enrollments.find(
+          (item) => item.id === selectedEnrollmentId,
+        )?.status;
+        const updatedRegistration = await updateAdminRegistrationStatus(
+          selectedEnrollmentId,
+          { status: "rejected", reason: rejectReason.trim() },
+        );
+        const nextStatus = updatedRegistration.status?.name || "rejected";
+        updateRecordStatusCount(previousStatus, nextStatus);
+        setEnrollments((current) =>
+          activeTab === previousStatus
+            ? current.filter((item) => item.id !== selectedEnrollmentId)
+            : current.map((item) =>
+                item.id === selectedEnrollmentId
+                  ? { ...item, status: nextStatus }
+                  : item,
+              ),
+        );
+        if (activeTab === previousStatus) {
+          setPagination((current) => ({
+            ...current,
+            total: Math.max(Number(current.total) - 1, 0),
+          }));
+        }
+        setShowRejectModal(false);
+        setSelectedEnrollmentId(null);
+        setRejectReason("");
+        return;
+      }
+
       const updatedPayment = await rejectPayment(
         selectedEnrollmentId,
         rejectReason,
@@ -358,7 +394,7 @@ export default function EnrollmentsPage() {
       const previousStatus = enrollments.find(
         (item) => item.id === selectedEnrollmentId,
       )?.status;
-      updatePaymentStatusCount(previousStatus, updatedPayment.status);
+      updateRecordStatusCount(previousStatus, updatedPayment.status);
       setEnrollments((current) =>
         activeTab === "submitted"
           ? current.filter((item) => item.id !== selectedEnrollmentId)
@@ -388,7 +424,7 @@ export default function EnrollmentsPage() {
           : "Unable to reject payment.",
       );
     } finally {
-      setUpdatingPaymentId(null);
+      setUpdatingRecordId(null);
     }
   };
 
@@ -446,6 +482,9 @@ export default function EnrollmentsPage() {
   const visiblePages = Array.from(
     { length: Math.min(totalPages, 5) },
     (_, index) => firstVisiblePage + index,
+  );
+  const selectedEnrollment = enrollments.find(
+    (item) => item.id === selectedEnrollmentId,
   );
 
   return (
@@ -882,7 +921,28 @@ export default function EnrollmentsPage() {
                   )}
                   <td style={{ padding: "14px 16px", textAlign: "center" }}>
                     {activeRecordType === "registrations" ? (
-                      "—"
+                      ["pending", "confirmed"].includes(row.status) ? (
+                        <button
+                          type="button"
+                          onClick={() => openRejectModal(row.id, "registration")}
+                          disabled={updatingRecordId === row.id}
+                          style={{
+                            backgroundColor: "#dc2626",
+                            color: "#fff",
+                            border: "none",
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            fontSize: "11px",
+                            fontWeight: "bold",
+                            cursor:
+                              updatingRecordId === row.id ? "wait" : "pointer",
+                          }}
+                        >
+                          Reject registration
+                        </button>
+                      ) : (
+                        "—"
+                      )
                     ) : (
                       <>
                         {row.status === "submitted" && (
@@ -895,7 +955,7 @@ export default function EnrollmentsPage() {
                           >
                             <button
                               onClick={() => handleApprove(row.id)}
-                              disabled={updatingPaymentId === row.id}
+                              disabled={updatingRecordId === row.id}
                               style={{
                                 backgroundColor: "#16a34a",
                                 color: "#fff",
@@ -905,14 +965,14 @@ export default function EnrollmentsPage() {
                                 fontSize: "11px",
                                 fontWeight: "bold",
                                 cursor:
-                                  updatingPaymentId === row.id ? "wait" : "pointer",
+                                  updatingRecordId === row.id ? "wait" : "pointer",
                               }}
                             >
-                              {updatingPaymentId === row.id ? "Saving..." : "Approve"}
+                              {updatingRecordId === row.id ? "Saving..." : "Approve"}
                             </button>
                             <button
-                              onClick={() => openRejectModal(row.id)}
-                              disabled={updatingPaymentId === row.id}
+                              onClick={() => openRejectModal(row.id, "payment")}
+                              disabled={updatingRecordId === row.id}
                               style={{
                                 backgroundColor: "#dc2626",
                                 color: "#fff",
@@ -922,7 +982,7 @@ export default function EnrollmentsPage() {
                                 fontSize: "11px",
                                 fontWeight: "bold",
                                 cursor:
-                                  updatingPaymentId === row.id ? "wait" : "pointer",
+                                  updatingRecordId === row.id ? "wait" : "pointer",
                               }}
                             >
                               Reject
@@ -1269,9 +1329,30 @@ export default function EnrollmentsPage() {
                   margin: "0",
                 }}
               >
-                Reject Reason <span style={{ color: "#dc2626" }}>*</span>
+                {rejectActionType === "registration"
+                  ? "Reject Registration"
+                  : "Reject Payment"}{" "}
+                <span style={{ color: "#dc2626" }}>*</span>
               </h2>
             </div>
+
+            {rejectActionType === "registration" &&
+              selectedEnrollment?.status === "confirmed" && (
+                <p
+                  style={{
+                    margin: "0 0 16px",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    backgroundColor: "#fff7ed",
+                    color: "#9a3412",
+                    fontSize: "12px",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  This rejects the registration only. Its payment remains marked
+                  as paid; this action does not issue a refund.
+                </p>
+              )}
 
             <div style={{ marginBottom: "20px" }}>
               <div
@@ -1288,18 +1369,24 @@ export default function EnrollmentsPage() {
                     color: "#334155",
                   }}
                 >
-                  Additional Note / Athlete Feedback
+                  {rejectActionType === "registration"
+                    ? "Reason for rejecting registration"
+                    : "Additional Note / Athlete Feedback"}
                 </label>
                 <span style={{ fontSize: "10px", color: "#94a3b8" }}>
-                  Max 600 characters
+                  Max {rejectActionType === "registration" ? 500 : 600} characters
                 </span>
               </div>
               <textarea
                 rows="4"
-                maxLength={600}
+                maxLength={rejectActionType === "registration" ? 500 : 600}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Enter additional note for the athlete... (e.g. Please re-upload a clear screenshot showing transaction time and bank reference number)"
+                placeholder={
+                  rejectActionType === "registration"
+                    ? "Enter the reason for rejecting this registration..."
+                    : "Enter additional note for the athlete... (e.g. Please re-upload a clear screenshot showing transaction time and bank reference number)"
+                }
                 style={{
                   width: "100%",
                   padding: "12px",
@@ -1344,7 +1431,7 @@ export default function EnrollmentsPage() {
               </button>
               <button
                 onClick={handleConfirmReject}
-                disabled={updatingPaymentId === selectedEnrollmentId}
+                disabled={updatingRecordId === selectedEnrollmentId}
                 style={{
                   padding: "10px 20px",
                   backgroundColor: "#dc2626",
@@ -1354,14 +1441,16 @@ export default function EnrollmentsPage() {
                   fontSize: "12px",
                   fontWeight: "bold",
                   cursor:
-                    updatingPaymentId === selectedEnrollmentId
+                    updatingRecordId === selectedEnrollmentId
                       ? "wait"
                       : "pointer",
                 }}
               >
-                {updatingPaymentId === selectedEnrollmentId
+                {updatingRecordId === selectedEnrollmentId
                   ? "Sending..."
-                  : "Confirm & Send Rejection"}
+                  : rejectActionType === "registration"
+                    ? "Confirm Registration Rejection"
+                    : "Confirm & Send Rejection"}
               </button>
             </div>
           </div>
