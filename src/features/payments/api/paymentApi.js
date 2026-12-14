@@ -4,6 +4,38 @@ import {
   getIdempotencyKey,
 } from "../../../core/api/idempotency";
 
+const ADMIN_PAYMENT_STATUSES = ["all", "submitted", "paid", "rejected"];
+
+async function getAdminPaymentStatusCounts() {
+  const counts = await Promise.all(
+    ADMIN_PAYMENT_STATUSES.map(async (status) => {
+      const query = new URLSearchParams({
+        page: "1",
+        pageSize: "1",
+        status,
+      });
+      const response = await apiRequest(`/admin/payments?${query}`);
+      const total = Number(response?.pagination?.total);
+      if (
+        response?.success !== true ||
+        !Array.isArray(response.data) ||
+        response.pagination?.total == null ||
+        !Number.isFinite(total)
+      ) {
+        throw new Error(
+          (typeof response?.message === "string" && response.message) ||
+            "The server returned invalid payment status counts.",
+        );
+      }
+      return total;
+    }),
+  );
+
+  return Object.fromEntries(
+    ADMIN_PAYMENT_STATUSES.map((status, index) => [status, counts[index]]),
+  );
+}
+
 async function fetchPaymentMethods(path) {
   const response = await apiRequest(path);
   if (response?.success !== true || !Array.isArray(response.data)) {
@@ -77,14 +109,19 @@ export async function getAdminPayments({
     );
   }
 
+  const pagination = response.pagination || {
+    page,
+    pageSize,
+    total: response.data.length,
+    pageCount: 1,
+  };
+  const statusCounts =
+    response.statusCounts || (await getAdminPaymentStatusCounts());
+
   return {
     payments: response.data,
-    pagination: response.pagination || {
-      page,
-      pageSize,
-      total: response.data.length,
-      pageCount: 1,
-    },
+    statusCounts,
+    pagination,
   };
 }
 

@@ -186,6 +186,7 @@ export default function EnrollmentsPage() {
   const [proofError, setProofError] = useState("");
 
   const [enrollments, setEnrollments] = useState([]);
+  const [statusCounts, setStatusCounts] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -213,6 +214,7 @@ export default function EnrollmentsPage() {
             : result.payments.map(mapAdminPayment),
         );
         setPagination(result.pagination);
+        setStatusCounts(result.statusCounts);
       } catch (error) {
         if (!cancelled) {
           setLoadError(
@@ -221,6 +223,7 @@ export default function EnrollmentsPage() {
               : "Unable to load enrollment records.",
           );
           setEnrollments([]);
+          setStatusCounts(null);
         }
       } finally {
         if (!cancelled) setIsLoadingRecords(false);
@@ -232,6 +235,21 @@ export default function EnrollmentsPage() {
       cancelled = true;
     };
   }, [activeRecordType, activeTab, currentPage]);
+
+  const updatePaymentStatusCount = (previousStatus, nextStatus) => {
+    if (!previousStatus || !nextStatus || previousStatus === nextStatus) return;
+    setStatusCounts((current) => {
+      if (!current) return current;
+      const next = { ...current };
+      if (typeof next[previousStatus] === "number") {
+        next[previousStatus] = Math.max(next[previousStatus] - 1, 0);
+      }
+      if (typeof next[nextStatus] === "number") {
+        next[nextStatus] += 1;
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!selectedProofPayment) return undefined;
@@ -283,6 +301,8 @@ export default function EnrollmentsPage() {
     setActionError("");
     try {
       const updatedPayment = await verifyPayment(id);
+      const previousStatus = enrollments.find((item) => item.id === id)?.status;
+      updatePaymentStatusCount(previousStatus, updatedPayment.status);
       setEnrollments((current) =>
         activeTab === "submitted"
           ? current.filter((item) => item.id !== id)
@@ -335,6 +355,10 @@ export default function EnrollmentsPage() {
         selectedEnrollmentId,
         rejectReason,
       );
+      const previousStatus = enrollments.find(
+        (item) => item.id === selectedEnrollmentId,
+      )?.status;
+      updatePaymentStatusCount(previousStatus, updatedPayment.status);
       setEnrollments((current) =>
         activeTab === "submitted"
           ? current.filter((item) => item.id !== selectedEnrollmentId)
@@ -470,6 +494,7 @@ export default function EnrollmentsPage() {
                   setActiveRecordType(type.value);
                   setActiveTab("all");
                   setCurrentPage(1);
+                  setStatusCounts(null);
                 }}
                 style={{
                   padding: "8px 12px",
@@ -501,6 +526,9 @@ export default function EnrollmentsPage() {
           >
             {statusTabs.map((tab) => {
               const isActive = activeTab === tab.value;
+              const count =
+                statusCounts?.[tab.value] ??
+                (isActive ? pagination.total : null);
               return (
                 <button
                   key={tab.value}
@@ -523,7 +551,7 @@ export default function EnrollmentsPage() {
                     boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
                   }}
                 >
-                  {tab.label}
+                  {tab.label}({count ?? "—"})
                 </button>
               );
             })}

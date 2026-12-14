@@ -5,10 +5,54 @@ import {
   getIdempotencyKey,
 } from "../../../core/api/idempotency";
 
+const ADMIN_REGISTRATION_STATUSES = [
+  "all",
+  "pending",
+  "confirmed",
+  "rejected",
+  "cancelled",
+  "waitlisted",
+];
+
 function getErrorMessage(response, fallback) {
   return (
     (typeof response?.message === "string" && response.message) ||
     fallback
+  );
+}
+
+async function getAdminRegistrationStatusCounts() {
+  const counts = await Promise.all(
+    ADMIN_REGISTRATION_STATUSES.map(async (status) => {
+      const query = new URLSearchParams({
+        page: "1",
+        pageSize: "1",
+        status,
+      });
+      const response = await apiRequest(`/admin/registrations?${query}`);
+      const total = Number(response?.pagination?.total);
+      if (
+        response?.success !== true ||
+        !Array.isArray(response.data) ||
+        response.pagination?.total == null ||
+        !Number.isFinite(total)
+      ) {
+        throw new Error(
+          getErrorMessage(
+            response,
+            "The server returned invalid registration status counts.",
+          ),
+        );
+      }
+      return total;
+    }),
+  );
+
+  return Object.fromEntries(
+    ADMIN_REGISTRATION_STATUSES.map((status, index) => [
+      status,
+      counts[index],
+    ]),
   );
 }
 
@@ -241,14 +285,19 @@ export async function getAdminRegistrations({
     );
   }
 
+  const pagination = response.pagination || {
+    page,
+    pageSize,
+    total: response.data.length,
+    pageCount: 1,
+  };
+  const statusCounts =
+    response.statusCounts || (await getAdminRegistrationStatusCounts());
+
   return {
     registrations: response.data,
-    pagination: response.pagination || {
-      page,
-      pageSize,
-      total: response.data.length,
-      pageCount: 1,
-    },
+    statusCounts,
+    pagination,
   };
 }
 
