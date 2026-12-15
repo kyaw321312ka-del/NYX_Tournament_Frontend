@@ -26,6 +26,7 @@ import { getTournamentCategories } from "../../tournaments/api/tournamentApi";
 import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import { updateCurrentUser } from "../../auth/api/authApi";
 import {
+  getMyRegistrationHistory,
   getMyPayments,
   getPartnerInvitations,
   respondToPartnerInvitation,
@@ -187,6 +188,11 @@ export default function Profile() {
   const [paymentPageCount, setPaymentPageCount] = useState(1);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
   const [paymentsError, setPaymentsError] = useState("");
+  const [myRegistrations, setMyRegistrations] = useState([]);
+  const [registrationPage, setRegistrationPage] = useState(1);
+  const [registrationPageCount, setRegistrationPageCount] = useState(1);
+  const [registrationsLoading, setRegistrationsLoading] = useState(true);
+  const [registrationsError, setRegistrationsError] = useState("");
   const [invitationsLoading, setInvitationsLoading] = useState(true);
   const [invitationRefresh, setInvitationRefresh] = useState(0);
   const [invitationsError, setInvitationsError] = useState("");
@@ -342,6 +348,42 @@ export default function Profile() {
     sentInvitationStatus,
     receivedInvitationStatus,
   ]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRegistrations() {
+      if (!isAuthenticated) return;
+
+      setRegistrationsLoading(true);
+      setRegistrationsError("");
+      try {
+        const result = await getMyRegistrationHistory({
+          page: registrationPage,
+          pageSize: 20,
+        });
+        if (cancelled) return;
+        setMyRegistrations(result.registrations);
+        setRegistrationPageCount(result.pagination.pageCount || 1);
+      } catch (error) {
+        if (cancelled) return;
+        setMyRegistrations([]);
+        setRegistrationPageCount(1);
+        setRegistrationsError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load your tournament registrations.",
+        );
+      } finally {
+        if (!cancelled) setRegistrationsLoading(false);
+      }
+    }
+
+    loadRegistrations();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, registrationPage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1804,7 +1846,268 @@ export default function Profile() {
           )}
         </div>
 
-        {/* SECTION C: Partner Invitations */}
+        {/* SECTION C: Tournament Registrations */}
+        <section
+          style={{
+            background: "#fff",
+            border: "1px solid #eef0f3",
+            borderRadius: "16px",
+            padding: "20px 16px",
+            boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
+            boxSizing: "border-box",
+          }}
+        >
+          <div style={{ marginBottom: "14px" }}>
+            <h2
+              style={{
+                fontSize: "16px",
+                fontWeight: "900",
+                color: "#172033",
+                margin: "0 0 4px",
+              }}
+            >
+              C. My Tournament Registrations
+            </h2>
+            <p
+              style={{
+                fontSize: "12px",
+                color: "#64748b",
+                margin: 0,
+                fontWeight: "600",
+              }}
+            >
+              Your enrolled tournament categories, including doubles
+              registrations created by your partner.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              maxHeight: "420px",
+              overflowY: "auto",
+              overscrollBehaviorY: "contain",
+              paddingRight: "4px",
+            }}
+          >
+            {registrationsLoading ? (
+              <p role="status">Loading tournament registrations...</p>
+            ) : registrationsError ? (
+              <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>
+                Unable to load your registrations: {registrationsError}
+              </p>
+            ) : myRegistrations.length === 0 ? (
+              <p style={{ color: "#64748b", margin: 0 }}>
+                You have no tournament registrations yet.
+              </p>
+            ) : (
+              myRegistrations.map((registration) => {
+                const category = registration.category || {};
+                const registrationStatus = (
+                  registration.status?.name || "unknown"
+                ).toLowerCase();
+                const latestPayment = registration.payments?.[0];
+                const participantNames = registration.members
+                  ?.map((member) => member.user?.name)
+                  .filter(Boolean)
+                  .join(" & ");
+                const registeredDate = registration.registeredAt
+                  ? new Date(registration.registeredAt).toLocaleDateString()
+                  : "Date not available";
+                const statusColor =
+                  registrationStatus === "confirmed"
+                    ? { foreground: "#166534", background: "#dcfce7" }
+                    : ["rejected", "cancelled"].includes(registrationStatus)
+                      ? { foreground: "#991b1b", background: "#fee2e2" }
+                      : { foreground: "#92400e", background: "#fef3c7" };
+
+                return (
+                  <article
+                    key={registration.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                      padding: "14px",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "12px",
+                      background: "#f8fafc",
+                    }}
+                  >
+                    <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+                      <div
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: "900",
+                          color: "#172033",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {category.tournament?.title || "Tournament"}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: "8px",
+                          fontSize: "11px",
+                          fontWeight: "700",
+                          color: "#64748b",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        Enrolled category
+                      </div>
+                      <div
+                        style={{
+                          marginTop: "3px",
+                          fontSize: "14px",
+                          fontWeight: "900",
+                          color: "#ae1236",
+                        }}
+                      >
+                        {category.categoryName ||
+                          category.categoryCode ||
+                          "Category unavailable"}
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: "7px",
+                          marginTop: "8px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "4px 9px",
+                            borderRadius: "999px",
+                            background: "#e2e8f0",
+                            color: "#334155",
+                            fontSize: "11px",
+                            fontWeight: "800",
+                          }}
+                        >
+                          Age group: {getAgeGroupLabel(category)}
+                        </span>
+                        {category.categoryCode && (
+                          <span
+                            style={{
+                              fontSize: "11px",
+                              fontWeight: "700",
+                              color: "#64748b",
+                            }}
+                          >
+                            Code: {category.categoryCode}
+                          </span>
+                        )}
+                      </div>
+                      {participantNames && (
+                        <div
+                          style={{
+                            marginTop: "7px",
+                            fontSize: "11px",
+                            color: "#475569",
+                          }}
+                        >
+                          Players: {participantNames}
+                        </div>
+                      )}
+                      <div
+                        style={{
+                          marginTop: "5px",
+                          fontSize: "11px",
+                          color: "#64748b",
+                        }}
+                      >
+                        Registered {registeredDate} · Registration #
+                        {registration.id}
+                        {latestPayment?.status
+                          ? ` · Payment: ${latestPayment.status}`
+                          : ""}
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        flexShrink: 0,
+                        padding: "5px 10px",
+                        borderRadius: "999px",
+                        color: statusColor.foreground,
+                        background: statusColor.background,
+                        fontSize: "11px",
+                        fontWeight: "900",
+                        textTransform: "capitalize",
+                      }}
+                    >
+                      {registrationStatus}
+                    </span>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {!registrationsLoading &&
+            !registrationsError &&
+            registrationPageCount > 1 && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  alignItems: "center",
+                  gap: "8px",
+                  marginTop: "12px",
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={registrationPage <= 1}
+                  onClick={() => setRegistrationPage((page) => page - 1)}
+                  style={{
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "7px",
+                    background: "#fff",
+                    color: "#334155",
+                    padding: "6px 9px",
+                    fontSize: "11px",
+                    fontWeight: "800",
+                    cursor: registrationPage <= 1 ? "not-allowed" : "pointer",
+                  }}
+                >
+                  Previous
+                </button>
+                <span style={{ fontSize: "11px", color: "#64748b" }}>
+                  Page {registrationPage} of {registrationPageCount}
+                </span>
+                <button
+                  type="button"
+                  disabled={registrationPage >= registrationPageCount}
+                  onClick={() => setRegistrationPage((page) => page + 1)}
+                  style={{
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "7px",
+                    background: "#fff",
+                    color: "#334155",
+                    padding: "6px 9px",
+                    fontSize: "11px",
+                    fontWeight: "800",
+                    cursor:
+                      registrationPage >= registrationPageCount
+                        ? "not-allowed"
+                        : "pointer",
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+        </section>
+
+        {/* SECTION D: Partner Invitations */}
         <section
           style={{
             background: "#fff",
@@ -1832,7 +2135,7 @@ export default function Profile() {
                 margin: 0,
               }}
             >
-              C. Partner Invitations
+              D. Partner Invitations
             </h2>
             <button
               type="button"
@@ -2261,7 +2564,7 @@ export default function Profile() {
           )}
         </section>
 
-        {/* SECTION D: Tournament Payment Proof Slips History */}
+        {/* SECTION E: Tournament Payment Proof Slips History */}
         <div
           id="payment-history"
           style={{
@@ -2292,7 +2595,7 @@ export default function Profile() {
                   margin: "0 0 3px",
                 }}
               >
-                D. Tournament Payment Proof Slips History
+                E. Tournament Payment Proof Slips History
               </h2>
               <p
                 style={{

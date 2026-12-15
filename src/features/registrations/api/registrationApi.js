@@ -242,7 +242,10 @@ export async function respondToPartnerInvitation(invitationId, action) {
   return response.data;
 }
 
-export async function getMyRegistrations({ page = 1, pageSize = 20 } = {}) {
+export async function getMyRegistrationHistory({
+  page = 1,
+  pageSize = 20,
+} = {}) {
   const query = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
@@ -258,7 +261,20 @@ export async function getMyRegistrations({ page = 1, pageSize = 20 } = {}) {
     );
   }
 
-  return response.data;
+  return {
+    registrations: response.data,
+    pagination: response.pagination || {
+      page,
+      pageSize,
+      total: response.data.length,
+      pageCount: 1,
+    },
+  };
+}
+
+export async function getMyRegistrations(options) {
+  const result = await getMyRegistrationHistory(options);
+  return result.registrations;
 }
 
 export async function getAdminRegistrations({
