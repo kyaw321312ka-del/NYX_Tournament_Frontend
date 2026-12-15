@@ -457,7 +457,8 @@ export default function EnrollmentsPage() {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const matchesSearch =
       item.playerName.toLowerCase().includes(normalizedQuery) ||
-      item.tournamentName.toLowerCase().includes(normalizedQuery);
+      item.tournamentName.toLowerCase().includes(normalizedQuery) ||
+      item.team.toLowerCase().includes(normalizedQuery);
     const matchesFormat =
       formatFilter === "All" ||
       JSON.stringify([item.format, item.ageGroup]) === formatFilter;
@@ -651,7 +652,7 @@ export default function EnrollmentsPage() {
             />
             <input
               type="text"
-              placeholder="Search tournaments or players..."
+              placeholder="Search tournaments, players, or clubs..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);

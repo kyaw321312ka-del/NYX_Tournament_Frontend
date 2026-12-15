@@ -154,7 +154,8 @@ export default function PlayersPage() {
     const matchesSearch =
       p.name.toLowerCase().includes(normalizedQuery) ||
       p.playerId.toLowerCase().includes(normalizedQuery) ||
-      p.email.toLowerCase().includes(normalizedQuery);
+      p.email.toLowerCase().includes(normalizedQuery) ||
+      p.team.toLowerCase().includes(normalizedQuery);
 
     const matchesStatus =
       statusFilter === "All Players" ||
@@ -297,7 +298,7 @@ export default function PlayersPage() {
           />
           <input
             type="text"
-            placeholder="Search player name, ID, or email..."
+            placeholder="Search player name, ID, email, or club..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
