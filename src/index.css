@@ -2,4 +2,29 @@
 
 body {
   margin: 0;
+  background-color: #f8fafc;
+  overscroll-behavior-y: none;
+}
+
+html,
+#root {
+  min-height: 100%;
+}
+
+html,
+body,
+#root {
+  overscroll-behavior: none;
+}
+
+.admin-dashboard-layout {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.admin-dashboard-content {
+  min-height: 0;
+  overscroll-behavior-y: contain;
 }

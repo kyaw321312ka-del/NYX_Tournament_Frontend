@@ -43,9 +43,11 @@ function DashboardLayout({
 
   return (
     <div
+      className="admin-dashboard-layout"
       style={{
         display: "flex",
-        minHeight: "100vh",
+        height: "100vh",
+        minHeight: 0,
         backgroundColor: "#f8fafc",
         fontFamily: "sans-serif",
       }}
@@ -144,7 +146,12 @@ function DashboardLayout({
         )}
 
         {/* Dynamic Page Content */}
-        <div style={{ flex: "1", overflowY: "auto" }}>{children}</div>
+        <div
+          className="admin-dashboard-content"
+          style={{ flex: "1", overflowY: "auto" }}
+        >
+          {children}
+        </div>
 
         {/* Footer */}
         <div
