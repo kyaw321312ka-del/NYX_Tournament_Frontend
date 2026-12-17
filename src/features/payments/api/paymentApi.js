@@ -36,6 +36,58 @@ async function getAdminPaymentStatusCounts() {
   );
 }
 
+async function getAdminPaymentTotals(status) {
+  const pageSize = 100;
+  const getPage = async (page) => {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+      status,
+    });
+    const response = await apiRequest(`/admin/payments?${query}`);
+    if (response?.success !== true || !Array.isArray(response.data)) {
+      throw new Error(
+        (typeof response?.message === "string" && response.message) ||
+          "The server returned an invalid payment list for totals.",
+      );
+    }
+    return response;
+  };
+
+  const firstPage = await getPage(1);
+  const total = Number(firstPage.pagination?.total);
+  const pageCount = Number.isFinite(total)
+    ? Math.ceil(total / pageSize)
+    : Number(firstPage.pagination?.pageCount) || 1;
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(pageCount - 1, 0) }, (_, index) =>
+      getPage(index + 2),
+    ),
+  );
+  const amountByCurrency = new Map();
+
+  for (const payment of [
+    ...firstPage.data,
+    ...remainingPages.flatMap((response) => response.data),
+  ]) {
+    const amount = Number(payment.amount);
+    if (!Number.isFinite(amount)) {
+      throw new Error("The server returned an invalid payment amount.");
+    }
+    const currency = payment.currency || "";
+    const currentMinorAmount = amountByCurrency.get(currency) || 0;
+    amountByCurrency.set(
+      currency,
+      currentMinorAmount + Math.round(amount * 100),
+    );
+  }
+
+  return [...amountByCurrency.entries()].map(([currency, amount]) => ({
+    currency,
+    amount: (amount / 100).toFixed(2),
+  }));
+}
+
 async function fetchPaymentMethods(path) {
   const response = await apiRequest(path);
   if (response?.success !== true || !Array.isArray(response.data)) {
@@ -115,12 +167,17 @@ export async function getAdminPayments({
     total: response.data.length,
     pageCount: 1,
   };
-  const statusCounts =
-    response.statusCounts || (await getAdminPaymentStatusCounts());
+  const [statusCounts, paymentTotals] = await Promise.all([
+    response.statusCounts || getAdminPaymentStatusCounts(),
+    Array.isArray(response.paymentTotals)
+      ? response.paymentTotals
+      : getAdminPaymentTotals(status),
+  ]);
 
   return {
     payments: response.data,
     statusCounts,
+    paymentTotals,
     pagination,
   };
 }

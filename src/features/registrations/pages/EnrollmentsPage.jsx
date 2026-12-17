@@ -106,6 +106,8 @@ function mapAdminPayment(payment) {
     ageGroup:
       ageGroupLabel === "Open / no age limit" ? "Open" : ageGroupLabel,
     amount: formatPaymentAmount(payment.amount, payment.currency),
+    amountValue: Number(payment.amount),
+    currency: payment.currency || "",
     date: formatPaymentDate(payment.createdAt),
     method: payment.paymentMethodName || "—",
     proofImageUrl: payment.proofImageUrl || "",
@@ -191,6 +193,7 @@ export default function EnrollmentsPage() {
 
   const [enrollments, setEnrollments] = useState([]);
   const [statusCounts, setStatusCounts] = useState(null);
+  const [paymentTotals, setPaymentTotals] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -219,6 +222,9 @@ export default function EnrollmentsPage() {
         );
         setPagination(result.pagination);
         setStatusCounts(result.statusCounts);
+        setPaymentTotals(
+          activeRecordType === "payments" ? result.paymentTotals : null,
+        );
       } catch (error) {
         if (!cancelled) {
           setLoadError(
@@ -228,6 +234,7 @@ export default function EnrollmentsPage() {
           );
           setEnrollments([]);
           setStatusCounts(null);
+          setPaymentTotals(null);
         }
       } finally {
         if (!cancelled) setIsLoadingRecords(false);
@@ -252,6 +259,21 @@ export default function EnrollmentsPage() {
         next[nextStatus] += 1;
       }
       return next;
+    });
+  };
+
+  const removeReviewedPaymentFromTotal = (payment) => {
+    if (activeTab !== "submitted" || !payment) return;
+    setPaymentTotals((current) => {
+      if (!current) return current;
+      return current.map((total) => {
+        if (total.currency !== payment.currency) return total;
+        const remaining = Math.max(
+          Number(total.amount) - payment.amountValue,
+          0,
+        );
+        return { ...total, amount: String(remaining) };
+      });
     });
   };
 
@@ -305,8 +327,10 @@ export default function EnrollmentsPage() {
     setActionError("");
     try {
       const updatedPayment = await verifyPayment(id);
-      const previousStatus = enrollments.find((item) => item.id === id)?.status;
+      const payment = enrollments.find((item) => item.id === id);
+      const previousStatus = payment?.status;
       updateRecordStatusCount(previousStatus, updatedPayment.status);
+      removeReviewedPaymentFromTotal(payment);
       setEnrollments((current) =>
         activeTab === "submitted"
           ? current.filter((item) => item.id !== id)
@@ -391,10 +415,12 @@ export default function EnrollmentsPage() {
         selectedEnrollmentId,
         rejectReason,
       );
-      const previousStatus = enrollments.find(
+      const payment = enrollments.find(
         (item) => item.id === selectedEnrollmentId,
-      )?.status;
+      );
+      const previousStatus = payment?.status;
       updateRecordStatusCount(previousStatus, updatedPayment.status);
+      removeReviewedPaymentFromTotal(payment);
       setEnrollments((current) =>
         activeTab === "submitted"
           ? current.filter((item) => item.id !== selectedEnrollmentId)
@@ -470,6 +496,9 @@ export default function EnrollmentsPage() {
     activeRecordType === "registrations"
       ? REGISTRATION_STATUS_TABS
       : PAYMENT_STATUS_TABS;
+  const selectedPaymentStatusLabel =
+    PAYMENT_STATUS_TABS.find((tab) => tab.value === activeTab)?.label ||
+    activeTab;
   const indexOfFirstRow = (currentPage - 1) * rowsPerPage;
   const indexOfLastRow = indexOfFirstRow + currentRows.length;
   const emptyRowsCount =
@@ -535,6 +564,7 @@ export default function EnrollmentsPage() {
                   setActiveTab("all");
                   setCurrentPage(1);
                   setStatusCounts(null);
+                  setPaymentTotals(null);
                 }}
                 style={{
                   padding: "8px 12px",
@@ -878,7 +908,9 @@ export default function EnrollmentsPage() {
                             gap: "7px",
                           }}
                         >
-                          <strong style={{ color: "#16a34a" }}>{row.amount}</strong>
+                          <strong style={{ color: "#16a34a" }}>
+                            Amount: {row.amount}
+                          </strong>
                           <span
                             style={{
                               backgroundColor: "#f1f5f9",
@@ -1085,11 +1117,32 @@ export default function EnrollmentsPage() {
             backgroundColor: "#f8fafc",
           }}
         >
-          <div style={{ fontSize: "12px", color: "#64748b" }}>
-            Showing {currentRows.length > 0 ? indexOfFirstRow + 1 : 0} to{" "}
-            {currentRows.length > 0 ? indexOfLastRow : 0} of{" "}
-            {pagination.total}{" "}
-            entries
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "5px",
+              fontSize: "12px",
+              color: "#64748b",
+            }}
+          >
+            <span>
+              Showing {currentRows.length > 0 ? indexOfFirstRow + 1 : 0} to{" "}
+              {currentRows.length > 0 ? indexOfLastRow : 0} of{" "}
+              {pagination.total} entries
+            </span>
+            {activeRecordType === "payments" && paymentTotals && (
+              <strong style={{ color: "#166534" }}>
+                Total payments for {selectedPaymentStatusLabel} (all pages):{" "}
+                {paymentTotals.length
+                  ? paymentTotals
+                      .map((total) =>
+                        formatPaymentAmount(total.amount, total.currency),
+                      )
+                      .join(" + ")
+                  : "0"}
+              </strong>
+            )}
           </div>
           <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
             <button
