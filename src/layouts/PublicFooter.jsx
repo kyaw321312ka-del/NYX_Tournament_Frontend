@@ -58,6 +58,7 @@ export default function Footer() {
         }
       `}</style>
       <footer
+        className="nyx-footer"
         style={{
           backgroundColor: "#0b132b",
           color: "#94a3b8",

@@ -32,6 +32,7 @@ export default function MatchScheduleCard({
 
   return (
     <article
+      className="nyx-match-card"
       style={{
         display: "flex",
         alignItems: "center",

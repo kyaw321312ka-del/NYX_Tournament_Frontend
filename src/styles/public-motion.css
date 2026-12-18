@@ -1,0 +1,1440 @@
+/*
+ * NYX public motion system.
+ * Every rule is scoped to .nyx-public so the admin dashboard keeps its
+ * existing behaviour. Animations use the "backwards" fill mode so transforms
+ * never linger after an entrance and interfere with hover states.
+ */
+
+.nyx-public {
+  --nyx-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nyx-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --nyx-motion-accent: #e63950;
+  --nyx-motion-ink: #14202e;
+}
+
+.nyx-public .nyx-route-stage {
+  animation: nyxRouteFade 480ms ease-out backwards;
+}
+
+.nyx-public .nyx-enter {
+  animation: nyxFadeUp 640ms var(--nyx-motion-ease) backwards;
+  animation-delay: calc(var(--nyx-enter-order, 0) * 95ms);
+}
+
+.nyx-public .nyx-stagger-item {
+  animation: nyxFadeUp 620ms var(--nyx-motion-ease) backwards;
+  animation-delay: calc(var(--nyx-index, 0) * 65ms + 70ms);
+}
+
+.nyx-public .nyx-view-enter {
+  animation: nyxViewIn 460ms var(--nyx-motion-ease) backwards;
+}
+
+/* Scroll reveal used by PublicReveal */
+.nyx-public .nyx-reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 700ms var(--nyx-motion-ease),
+    transform 700ms var(--nyx-motion-ease);
+  transition-delay: var(--nyx-reveal-delay, 0ms);
+}
+
+.nyx-public .nyx-reveal-item.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Public shell: top bar and footer ---------- */
+
+.nyx-public .nyx-topbar {
+  box-shadow: 0 10px 30px rgb(2 6 23 / 12%);
+}
+
+.nyx-public .nyx-topbar::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 51 102 / 85%) 30%,
+    rgb(255 255 255 / 65%) 50%,
+    rgb(255 51 102 / 85%) 70%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  content: "";
+  opacity: 0.8;
+  pointer-events: none;
+  animation: nyxTopbarSweep 8s linear infinite;
+}
+
+.nyx-public .nyx-logo-img {
+  transition:
+    transform 350ms var(--nyx-motion-spring),
+    filter 300ms ease;
+}
+
+.nyx-public a:hover > .nyx-logo-img,
+.nyx-public a:focus-visible > .nyx-logo-img {
+  filter: drop-shadow(0 4px 10px rgb(255 51 102 / 35%));
+  transform: rotate(-3deg) scale(1.06);
+}
+
+.nyx-public .nyx-nav-link {
+  position: relative;
+}
+
+.nyx-public .nyx-nav-link:hover {
+  background-color: rgb(255 255 255 / 8%) !important;
+  color: #ffffff !important;
+}
+
+.nyx-public .nyx-nav-link.nyx-tab-active {
+  background: linear-gradient(135deg, #ff4775, #e62652) !important;
+  box-shadow: 0 5px 15px rgb(255 51 102 / 28%);
+}
+
+.nyx-public .nyx-nav-link.nyx-tab-active:hover {
+  color: #ffffff !important;
+}
+
+.nyx-public .nyx-nav-link .nyx-nav-icon {
+  transition: transform 280ms var(--nyx-motion-spring);
+}
+
+.nyx-public .nyx-nav-link:hover .nyx-nav-icon {
+  transform: translateY(-2px) scale(1.1);
+}
+
+.nyx-public .nyx-topbar-register {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 220ms var(--nyx-motion-ease),
+    box-shadow 220ms ease;
+}
+
+.nyx-public .nyx-topbar-register::after {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 45%),
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+  transform: translateX(-180%) skewX(-20deg);
+  transition: transform 620ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-topbar-register:hover {
+  box-shadow: 0 6px 18px rgb(255 51 102 / 35%);
+  transform: translateY(-1px);
+}
+
+.nyx-public .nyx-topbar-register:hover::after {
+  transform: translateX(330%) skewX(-20deg);
+}
+
+.nyx-public .nyx-footer {
+  position: relative;
+  overflow: hidden;
+}
+
+.nyx-public .nyx-footer::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ff3366 35%,
+    #ffb35c 50%,
+    #ff3366 65%,
+    transparent
+  );
+  background-size: 200% 100%;
+  content: "";
+  opacity: 0.7;
+  pointer-events: none;
+  animation: nyxFooterShimmer 9s linear infinite;
+}
+
+/* ---------- Home: hero artwork ---------- */
+
+.nyx-public .nyx-page {
+  --nyx-motion-red: #e63950;
+}
+
+.nyx-public .nyx-page .nyx-hero-primary {
+  min-height: 390px;
+  background:
+    radial-gradient(circle at 8% 0%, #fff3f5 0, transparent 36%),
+    radial-gradient(circle at 100% 100%, #fff8ef 0, transparent 32%),
+    #ffffff;
+}
+
+.nyx-public .nyx-page .nyx-hero-primary .nyx-hero-content {
+  padding: 38px 36px;
+}
+
+.nyx-public .nyx-page .nyx-hero-enter {
+  animation: nyxHeroEnter 780ms var(--nyx-motion-ease) backwards;
+  animation-delay: calc(var(--nyx-order, 0) * 110ms + 120ms);
+}
+
+.nyx-public .nyx-page .nyx-hero-art .nyx-art-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(38px);
+  pointer-events: none;
+}
+
+.nyx-public .nyx-page .nyx-art-glow-a {
+  top: -46px;
+  right: 6%;
+  width: 190px;
+  height: 190px;
+  background: rgb(230 57 80 / 16%);
+  animation: nyxGlowDrift 9s ease-in-out infinite alternate;
+}
+
+.nyx-public .nyx-page .nyx-art-glow-b {
+  bottom: -58px;
+  left: 4%;
+  width: 150px;
+  height: 150px;
+  background: rgb(255 173 97 / 18%);
+  animation: nyxGlowDrift 11s ease-in-out -3s infinite alternate-reverse;
+}
+
+.nyx-public .nyx-page .nyx-court-grid {
+  overflow: hidden;
+}
+
+.nyx-public .nyx-page .nyx-court-grid::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(230 57 80 / 5%) 42%,
+    rgb(230 57 80 / 18%) 50%,
+    rgb(230 57 80 / 5%) 58%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 44%;
+  content: "";
+  pointer-events: none;
+  animation: nyxCourtSweep 6.5s ease-in-out infinite;
+}
+
+.nyx-public .nyx-page .nyx-orbit {
+  position: absolute;
+  border: 1px dashed rgb(168 35 54 / 22%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.nyx-public .nyx-page .nyx-orbit-wide {
+  top: calc(25% + 38px);
+  left: calc(33% + 38px);
+  width: 196px;
+  height: 196px;
+  margin: -98px 0 0 -98px;
+  animation: nyxOrbitSpin 24s linear infinite;
+}
+
+.nyx-public .nyx-page .nyx-orbit-tight {
+  top: calc(25% + 38px);
+  left: calc(33% + 38px);
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  border-style: solid;
+  border-color: rgb(230 57 80 / 12%);
+  animation: nyxOrbitSpin 15s linear infinite reverse;
+}
+
+.nyx-public .nyx-page .nyx-orbit-dot {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--nyx-motion-red);
+  box-shadow:
+    0 0 0 4px rgb(230 57 80 / 12%),
+    0 0 18px rgb(230 57 80 / 65%);
+}
+
+.nyx-public .nyx-page .nyx-orbit-tight .nyx-orbit-dot {
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: #f1ad3f;
+  box-shadow:
+    0 0 0 4px rgb(241 173 63 / 13%),
+    0 0 14px rgb(241 173 63 / 55%);
+}
+
+.nyx-public .nyx-page .nyx-art-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f1ad3f;
+  box-shadow: 0 0 12px rgb(241 173 63 / 60%);
+  pointer-events: none;
+  animation: nyxSparkFloat 6s ease-in-out infinite;
+}
+
+.nyx-public .nyx-page .nyx-spark-one {
+  top: 21%;
+  right: 16%;
+}
+
+.nyx-public .nyx-page .nyx-spark-two {
+  bottom: 20%;
+  left: 15%;
+  width: 5px;
+  height: 5px;
+  background: var(--nyx-motion-red);
+  box-shadow: 0 0 12px rgb(230 57 80 / 55%);
+  animation-delay: -2.6s;
+}
+
+.nyx-public .nyx-page .nyx-floating-ball {
+  animation-duration: 5.8s;
+}
+
+.nyx-public .nyx-page .nyx-floating-ball::before,
+.nyx-public .nyx-page .nyx-floating-ball::after {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgb(230 57 80 / 32%);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  animation: nyxBallHalo 3.6s ease-out infinite;
+}
+
+.nyx-public .nyx-page .nyx-floating-ball::after {
+  animation-delay: 1.8s;
+}
+
+.nyx-public .nyx-page .nyx-floating-ball svg {
+  overflow: visible;
+  animation: nyxShuttleTilt 5.8s ease-in-out infinite;
+}
+
+.nyx-public .nyx-page .nyx-match-hero .nyx-floating-ball {
+  background: #14202e;
+  border-color: rgb(255 255 255 / 20%);
+  color: #ff8a9f;
+  box-shadow: 0 18px 42px rgb(20 32 46 / 22%);
+}
+
+.nyx-public .nyx-page .nyx-match-hero .nyx-floating-ball::before,
+.nyx-public .nyx-page .nyx-match-hero .nyx-floating-ball::after {
+  border-color: rgb(230 57 80 / 45%);
+}
+
+.nyx-public .nyx-page .nyx-match-hero .nyx-decoration-ring {
+  border-color: rgb(20 32 46 / 12%);
+  border-style: dashed;
+}
+
+.nyx-public .nyx-page .nyx-leaderboard-hero .nyx-floating-ball {
+  background: linear-gradient(145deg, #fff9e9, #ffffff);
+  border-color: rgb(232 174 63 / 30%);
+  color: #c88713;
+  box-shadow: 0 18px 42px rgb(200 135 19 / 14%);
+}
+
+.nyx-public .nyx-page .nyx-leaderboard-hero .nyx-orbit {
+  border-color: rgb(200 135 19 / 24%);
+}
+
+.nyx-public .nyx-page .nyx-leaderboard-hero .nyx-orbit-dot {
+  background: #c88713;
+  box-shadow:
+    0 0 0 4px rgb(200 135 19 / 13%),
+    0 0 18px rgb(200 135 19 / 50%);
+}
+
+.nyx-public .nyx-page .nyx-leaderboard-hero .nyx-art-glow-a {
+  background: rgb(241 173 63 / 18%);
+}
+
+.nyx-public .nyx-page .nyx-leaderboard-hero .nyx-floating-ball::before,
+.nyx-public .nyx-page .nyx-leaderboard-hero .nyx-floating-ball::after {
+  border-color: rgb(200 135 19 / 38%);
+}
+
+/* ---------- Home: featured tournament carousel ---------- */
+
+.nyx-public .nyx-page .nyx-feature-card {
+  --nyx-slide-ms: 5000ms;
+  position: relative;
+}
+
+.nyx-public .nyx-page .nyx-prize svg {
+  transform-origin: 50% 55%;
+  animation: nyxTrophyNudge 5s ease-in-out infinite;
+}
+
+.nyx-public .nyx-page .nyx-kenburns {
+  animation: nyxKenBurns 6s var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-page .nyx-slide-copy {
+  animation: nyxSlideCopy 560ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-page .nyx-image-category {
+  animation: nyxSlideCopy 560ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-page .nyx-carousel-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 4px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 22%);
+  pointer-events: none;
+}
+
+.nyx-public .nyx-page .nyx-carousel-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #ff9ab0, #ff3366);
+  transform-origin: left center;
+  animation: nyxCarouselProgress var(--nyx-slide-ms, 5000ms) linear backwards;
+}
+
+.nyx-public .nyx-page .nyx-carousel-progress-fill.is-paused {
+  animation-play-state: paused;
+}
+
+.nyx-public .nyx-page .nyx-carousel-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px 7px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 999px;
+  background: rgb(10 17 28 / 42%);
+  backdrop-filter: blur(8px);
+  transform: translateX(-50%);
+}
+
+.nyx-public .nyx-page .nyx-carousel-dot {
+  display: grid;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  place-items: center;
+}
+
+.nyx-public .nyx-page .nyx-carousel-dot::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 58%);
+  content: "";
+  transition:
+    width 300ms var(--nyx-motion-ease),
+    background 300ms ease;
+}
+
+.nyx-public .nyx-page .nyx-carousel-dot:hover::before,
+.nyx-public .nyx-page .nyx-carousel-dot:focus-visible::before {
+  background: #ffffff;
+}
+
+.nyx-public .nyx-page .nyx-carousel-dot.is-active::before {
+  width: 17px;
+  background: #ffffff;
+}
+
+.nyx-public .nyx-page .nyx-carousel-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
+.nyx-public .nyx-page .nyx-carousel-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 50%;
+  background: rgb(10 17 28 / 48%);
+  color: #ffffff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  place-items: center;
+  transition:
+    background 220ms ease,
+    transform 220ms var(--nyx-motion-spring);
+}
+
+.nyx-public .nyx-page .nyx-carousel-toggle:hover {
+  background: rgb(230 57 80 / 92%);
+  transform: scale(1.08);
+}
+
+.nyx-public .nyx-page .nyx-carousel-toggle:focus-visible,
+.nyx-public .nyx-page .nyx-carousel-button:focus-visible {
+  outline: 3px solid #ffd0d9;
+  outline-offset: 2px;
+}
+
+.nyx-public .nyx-page .nyx-carousel-toggle svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* ---------- Tournaments listing ---------- */
+
+.nyx-public .nyx-tournaments-page .tournament-card {
+  position: relative;
+}
+
+.nyx-public .nyx-tournaments-page .tournament-card:hover {
+  box-shadow: 0 16px 36px rgb(22 30 45 / 11%);
+  transform: translateY(-5px);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-card-image-wrapper::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 22%) 48%,
+    transparent 66%
+  );
+  content: "";
+  pointer-events: none;
+  transform: translateX(-130%);
+  transition: transform 850ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-card:hover .tournament-card-image-wrapper::after {
+  transform: translateX(130%);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-card-image {
+  transition: transform 650ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-card:hover .tournament-card-image {
+  transform: scale(1.07);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-status-dot {
+  animation: nyxStatusDot 2.4s ease-in-out infinite;
+}
+
+.nyx-public .nyx-tournaments-page .tournament-enroll-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #172033;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 240ms ease,
+    transform 240ms var(--nyx-motion-ease),
+    box-shadow 240ms ease;
+}
+
+.nyx-public .nyx-tournaments-page .tournament-enroll-button:hover {
+  background: #ae1236;
+  box-shadow: 0 8px 18px rgb(174 18 54 / 22%);
+  transform: translateY(-1px);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-enroll-button svg {
+  font-size: 17px;
+  transition: transform 260ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-enroll-button:hover svg {
+  transform: translateX(4px);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-table-row {
+  transition:
+    background 220ms ease,
+    transform 220ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-table-row.nyx-stagger-item {
+  animation-name: nyxRowFade;
+}
+
+.nyx-public .nyx-tournaments-page .tournament-table-row:hover {
+  background: #fff7f8;
+  transform: translateX(2px);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-category-button,
+.nyx-public .nyx-tournaments-page .tournament-view-button {
+  transition:
+    background 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    transform 220ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-tournaments-page .tournament-category-button:hover,
+.nyx-public .nyx-tournaments-page .tournament-view-button:hover {
+  transform: translateY(-1px);
+}
+
+/* ---------- Tournament details ---------- */
+
+.nyx-public .nyx-detail-hero {
+  animation: nyxHeroReveal 720ms var(--nyx-motion-ease) backwards;
+  transform-origin: center;
+}
+
+.nyx-public .nyx-detail-hero-image {
+  animation: nyxDetailImageIn 1400ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-detail-hero-copy {
+  animation: nyxHeroCopyIn 760ms var(--nyx-motion-ease) 220ms backwards;
+}
+
+.nyx-public .nyx-detail-status {
+  animation: nyxBadgePop 560ms var(--nyx-motion-spring) 140ms backwards;
+}
+
+.nyx-public .nyx-detail-stat {
+  transition:
+    transform 280ms var(--nyx-motion-ease),
+    box-shadow 280ms ease,
+    border-color 280ms ease;
+}
+
+.nyx-public .nyx-detail-stat:hover {
+  border-color: #f3d9df !important;
+  box-shadow: 0 14px 32px rgb(20 30 50 / 8%) !important;
+  transform: translateY(-4px);
+}
+
+.nyx-public .nyx-detail-tabs {
+  position: relative;
+}
+
+.nyx-public .nyx-detail-tab {
+  position: relative;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  transition:
+    color 220ms ease,
+    background 220ms ease;
+}
+
+.nyx-public .nyx-detail-tab::after {
+  position: absolute;
+  right: 14px;
+  bottom: -1px;
+  left: 14px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #ae1236;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 300ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-detail-tab:hover {
+  background: #fff3f5;
+  color: #ae1236 !important;
+}
+
+.nyx-public .nyx-detail-tab.is-active::after {
+  transform: scaleX(1);
+}
+
+.nyx-public .nyx-detail-tab:focus-visible {
+  outline: 2px solid #ae1236;
+  outline-offset: -2px;
+}
+
+.nyx-public .nyx-tab-panel {
+  min-width: 0;
+}
+
+/* ---------- Public matches ---------- */
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab {
+  animation: nyxTabIn 480ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab:nth-child(1) {
+  animation-delay: 70ms;
+}
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab:nth-child(3) {
+  animation-delay: 170ms;
+}
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab:nth-child(4) {
+  animation-delay: 220ms;
+}
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab:nth-child(5) {
+  animation-delay: 270ms;
+}
+
+.nyx-public .nyx-matches-page .category-tabs .category-tab:nth-child(n + 6) {
+  animation-delay: 320ms;
+}
+
+.nyx-public .nyx-matches-page .category-tab,
+.nyx-public .nyx-matches-page .tournament-select-custom,
+.nyx-public .nyx-matches-page .bracket-button {
+  transition:
+    background 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-matches-page .category-tab:hover,
+.nyx-public .nyx-matches-page .tournament-select-custom:hover,
+.nyx-public .nyx-matches-page .bracket-button:hover {
+  transform: translateY(-2px);
+}
+
+.nyx-public .nyx-matches-page .bracket-button:hover svg {
+  transform: rotate(-6deg) scale(1.08);
+}
+
+.nyx-public .nyx-matches-page .bracket-button svg {
+  transition: transform 260ms var(--nyx-motion-spring);
+}
+
+.nyx-public .nyx-matches-page .tournament-info {
+  overflow: hidden;
+}
+
+.nyx-public .nyx-matches-page .tournament-info::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  background: linear-gradient(180deg, #ff5b7d, #ae1236, #ff5b7d);
+  background-size: 100% 200%;
+  content: "";
+  pointer-events: none;
+  animation: nyxAccentFlow 4.5s ease-in-out infinite;
+}
+
+.nyx-public .nyx-matches-page .nyx-live-panel {
+  position: relative;
+}
+
+.nyx-public .nyx-matches-page .nyx-live-ping {
+  animation: nyxLiveDot 1.8s ease-out infinite;
+}
+
+.nyx-public .nyx-matches-page .nyx-match-card {
+  transition:
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    transform 240ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-matches-page .nyx-match-card:hover {
+  border-color: #f2c6cf !important;
+  box-shadow: 0 9px 24px rgb(15 23 42 / 7%);
+  transform: translateY(-2px);
+}
+
+.nyx-public .nyx-matches-page .nyx-public-match-row {
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-matches-page .nyx-public-match-row:hover {
+  border-color: #d7dee8 !important;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 6%);
+  transform: translateX(3px);
+}
+
+.nyx-public .nyx-matches-page .nyx-menu-enter {
+  transform-origin: top left;
+  animation: nyxMenuIn 260ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-matches-page .modal-backdrop {
+  animation: nyxBackdropIn 220ms ease-out backwards;
+}
+
+.nyx-public .nyx-matches-page .bracket-modal {
+  animation: nyxModalIn 380ms var(--nyx-motion-spring) backwards;
+}
+
+.nyx-public .nyx-matches-page .toast-message {
+  animation: nyxToastIn 380ms var(--nyx-motion-spring) backwards;
+}
+
+/* ---------- Public leaderboard ---------- */
+
+.nyx-public .nyx-leaderboard-page .podium-card-first {
+  --nyx-podium-lift: -8px;
+}
+
+.nyx-public .nyx-leaderboard-page .podium-card.nyx-stagger-item {
+  animation-name: nyxPodiumIn;
+  animation-duration: 720ms;
+  transition:
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.nyx-public .nyx-leaderboard-page .podium-card.nyx-stagger-item:hover {
+  border-color: #f3d9df;
+  box-shadow: 0 18px 42px rgb(20 30 50 / 9%);
+}
+
+.nyx-public .nyx-leaderboard-page .podium-card-first.nyx-stagger-item:hover {
+  border-color: #f1dda9;
+  box-shadow: 0 20px 46px rgb(200 135 19 / 17%);
+}
+
+.nyx-public .nyx-leaderboard-page .avatar-img {
+  animation: nyxAvatarPop 620ms var(--nyx-motion-spring) backwards;
+  animation-delay: calc(var(--nyx-index, 0) * 65ms + 200ms);
+}
+
+.nyx-public .nyx-leaderboard-page .avatar-img-first {
+  animation:
+    nyxAvatarPop 620ms var(--nyx-motion-spring) 200ms backwards,
+    nyxChampionGlow 3.6s ease-in-out 1s infinite;
+}
+
+.nyx-public .nyx-leaderboard-page .badge-first {
+  animation: nyxChampionGlow 3.6s ease-in-out infinite;
+}
+
+.nyx-public .nyx-leaderboard-page .leaderboard-top-controls {
+  animation: nyxFadeUp 600ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-leaderboard-page .search-input {
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.nyx-public .nyx-leaderboard-page .search-input:focus {
+  box-shadow: 0 0 0 4px rgb(174 18 54 / 9%);
+}
+
+.nyx-public .nyx-leaderboard-page .cat-tab-btn {
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-leaderboard-page .cat-tab-btn:hover {
+  transform: translateY(-2px);
+}
+
+.nyx-public .nyx-leaderboard-page .cat-tab-active:hover {
+  box-shadow: 0 8px 20px rgb(174 18 54 / 28%);
+}
+
+.nyx-public .nyx-leaderboard-page .rank-row-item {
+  transition:
+    background 220ms ease,
+    transform 220ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-leaderboard-page .rank-row-item:hover {
+  background: #fff8f9;
+  transform: translateX(4px);
+}
+
+.nyx-public .nyx-leaderboard-page .rank-row-item .col-rank > span {
+  transition:
+    background 220ms ease,
+    color 220ms ease,
+    transform 260ms var(--nyx-motion-spring);
+}
+
+.nyx-public .nyx-leaderboard-page .rank-row-item:hover .col-rank > span {
+  background: #ae1236 !important;
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.nyx-public .nyx-leaderboard-page .rankings-card-box {
+  animation: nyxViewIn 600ms var(--nyx-motion-ease) 140ms backwards;
+}
+
+.nyx-public .nyx-leaderboard-page .nyx-menu-enter {
+  animation: nyxMenuIn 260ms var(--nyx-motion-ease) backwards;
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes nyxRouteFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nyxFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nyxRowFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nyxViewIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes nyxHeroEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nyxHeroReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nyxDetailImageIn {
+  from {
+    opacity: 0.75;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nyxHeroCopyIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nyxBadgePop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nyxTopbarSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+@keyframes nyxFooterShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes nyxGlowDrift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-18px, 20px, 0) scale(1.12);
+  }
+}
+
+@keyframes nyxCourtSweep {
+  0%,
+  10% {
+    background-position: 0 -130%;
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    background-position: 0 230%;
+    opacity: 0;
+  }
+}
+
+@keyframes nyxOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nyxSparkFloat {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(5px, -12px, 0) scale(1.15);
+  }
+}
+
+@keyframes nyxBallHalo {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes nyxShuttleTilt {
+  0%,
+  100% {
+    transform: rotate(-40deg);
+  }
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+
+@keyframes nyxTrophyNudge {
+  0%,
+  84%,
+  100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-12deg);
+  }
+  93% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes nyxKenBurns {
+  from {
+    filter: saturate(0.82) blur(2px);
+    opacity: 0.55;
+    transform: scale(1.075);
+  }
+  to {
+    filter: saturate(1) blur(0);
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nyxSlideCopy {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nyxCarouselProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes nyxStatusDot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 45%);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0%);
+  }
+}
+
+@keyframes nyxAccentFlow {
+  0%,
+  100% {
+    background-position: 0 0;
+  }
+  50% {
+    background-position: 0 100%;
+  }
+}
+
+@keyframes nyxLiveDot {
+  0% {
+    box-shadow: 0 0 0 3px rgb(220 38 38 / 22%);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgb(220 38 38 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(220 38 38 / 0%);
+  }
+}
+
+@keyframes nyxTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nyxMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nyxBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nyxModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nyxToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nyxPodiumIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--nyx-podium-lift, 0px) + 26px)) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(var(--nyx-podium-lift, 0px)) scale(1);
+  }
+}
+
+@keyframes nyxAvatarPop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes nyxChampionGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 5px rgb(200 135 19 / 7%);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgb(200 135 19 / 14%);
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  .nyx-public .nyx-leaderboard-page .podium-card-first {
+    --nyx-podium-lift: 0px;
+  }
+
+  .nyx-public .nyx-page .nyx-hero-primary .nyx-hero-content {
+    padding: 30px 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .nyx-public .nyx-page .nyx-carousel-toggle {
+    top: 9px;
+    right: 9px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .nyx-public .nyx-page .nyx-carousel-dots {
+    bottom: 10px;
+  }
+
+  .nyx-public .nyx-page .nyx-hero-primary .nyx-hero-content {
+    padding: 26px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nyx-public .nyx-topbar-container {
+    gap: 2px !important;
+    padding: 0 4px !important;
+  }
+
+  .nyx-public .nyx-topbar-container > div:last-child {
+    gap: 3px !important;
+  }
+
+  .nyx-public .nyx-nav-links {
+    gap: 1px !important;
+    padding: 2px !important;
+  }
+
+  .nyx-public .nyx-nav-link {
+    padding: 6px !important;
+    font-size: 10.5px !important;
+  }
+
+  .nyx-public .nyx-topbar-login {
+    padding: 7px 4px !important;
+    font-size: 11px !important;
+  }
+
+  .nyx-public .nyx-topbar-register {
+    padding: 7px 8px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nyx-public .nyx-route-stage,
+  .nyx-public .nyx-enter,
+  .nyx-public .nyx-stagger-item,
+  .nyx-public .nyx-view-enter,
+  .nyx-public .nyx-topbar::after,
+  .nyx-public .nyx-footer::before,
+  .nyx-public .nyx-page .nyx-hero-enter,
+  .nyx-public .nyx-page .nyx-floating-ball,
+  .nyx-public .nyx-page .nyx-floating-ball::before,
+  .nyx-public .nyx-page .nyx-floating-ball::after,
+  .nyx-public .nyx-page .nyx-floating-ball svg,
+  .nyx-public .nyx-page .nyx-art-glow-a,
+  .nyx-public .nyx-page .nyx-art-glow-b,
+  .nyx-public .nyx-page .nyx-court-grid::after,
+  .nyx-public .nyx-page .nyx-orbit,
+  .nyx-public .nyx-page .nyx-art-spark,
+  .nyx-public .nyx-page .nyx-decoration-ring,
+  .nyx-public .nyx-page .nyx-prize svg,
+  .nyx-public .nyx-page .nyx-kenburns,
+  .nyx-public .nyx-page .nyx-slide-copy,
+  .nyx-public .nyx-page .nyx-image-category,
+  .nyx-public .nyx-page .nyx-carousel-progress-fill,
+  .nyx-public .nyx-tournaments-page .tournament-status-dot,
+  .nyx-public .nyx-matches-page .tournament-info::after,
+  .nyx-public .nyx-matches-page .nyx-live-ping,
+  .nyx-public .nyx-matches-page .category-tabs .category-tab,
+  .nyx-public .nyx-matches-page .nyx-menu-enter,
+  .nyx-public .nyx-matches-page .modal-backdrop,
+  .nyx-public .nyx-matches-page .bracket-modal,
+  .nyx-public .nyx-matches-page .toast-message,
+  .nyx-public .nyx-detail-hero,
+  .nyx-public .nyx-detail-hero-image,
+  .nyx-public .nyx-detail-hero-copy,
+  .nyx-public .nyx-detail-status,
+  .nyx-public .nyx-leaderboard-page .leaderboard-top-controls,
+  .nyx-public .nyx-leaderboard-page .rankings-card-box,
+  .nyx-public .nyx-leaderboard-page .podium-card.nyx-stagger-item,
+  .nyx-public .nyx-leaderboard-page .avatar-img,
+  .nyx-public .nyx-leaderboard-page .badge-first,
+  .nyx-public .nyx-leaderboard-page .nyx-menu-enter {
+    animation: none !important;
+  }
+
+  .nyx-public .nyx-page .nyx-kenburns,
+  .nyx-public .nyx-page .nyx-slide-copy,
+  .nyx-public .nyx-page .nyx-image-category {
+    filter: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .nyx-public .nyx-page .nyx-carousel-progress {
+    display: none;
+  }
+
+  .nyx-public .nyx-reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .nyx-public .nyx-tournaments-page .tournament-card:hover,
+  .nyx-public .nyx-tournaments-page .tournament-table-row:hover,
+  .nyx-public .nyx-tournaments-page .tournament-card:hover .tournament-card-image,
+  .nyx-public .nyx-tournaments-page .tournament-enroll-button:hover,
+  .nyx-public .nyx-tournaments-page .tournament-enroll-button:hover svg,
+  .nyx-public .nyx-tournaments-page .tournament-card:hover .tournament-card-image-wrapper::after,
+  .nyx-public .nyx-tournaments-page .tournament-category-button:hover,
+  .nyx-public .nyx-tournaments-page .tournament-view-button:hover,
+  .nyx-public .nyx-detail-stat:hover,
+  .nyx-public .nyx-matches-page .category-tab:hover,
+  .nyx-public .nyx-matches-page .tournament-select-custom:hover,
+  .nyx-public .nyx-matches-page .bracket-button:hover,
+  .nyx-public .nyx-matches-page .nyx-match-card:hover,
+  .nyx-public .nyx-matches-page .nyx-public-match-row:hover,
+  .nyx-public .nyx-leaderboard-page .cat-tab-btn:hover,
+  .nyx-public .nyx-leaderboard-page .rank-row-item:hover,
+  .nyx-public .nyx-leaderboard-page .rank-row-item:hover .col-rank > span {
+    transform: none !important;
+  }
+
+  .nyx-public .nyx-tournaments-page .tournament-card-image-wrapper::after {
+    display: none;
+  }
+}

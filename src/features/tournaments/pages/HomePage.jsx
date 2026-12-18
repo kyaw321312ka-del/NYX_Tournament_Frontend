@@ -9,15 +9,85 @@ import {
   Visibility,
   KeyboardArrowLeft,
   KeyboardArrowRight,
-  SportsTennis,
   MilitaryTech,
+  BoltRounded,
+  PauseRounded,
+  PlayArrowRounded,
 } from "@mui/icons-material";
 import { getTournaments } from "../api/tournamentApi";
 import NyxLoading from "../../../core/components/NyxLoading";
+import PublicReveal from "../../../core/components/PublicReveal";
+import usePrefersReducedMotion from "../../../core/hooks/usePrefersReducedMotion";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 
 const DEFAULT_TOURNAMENT_IMAGE =
   "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1400&q=85";
+const SLIDESHOW_INTERVAL_MS = 5000;
+
+function ShuttleIcon() {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M26.5 36.5 11.5 10.5c5.6-3 13.5-4.3 20.5-4.3s14.9 1.3 20.5 4.3L37.5 36.5Z"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M18.3 17.2h27.4M15.3 24.8h33.4M22.2 32.4h19.6"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        opacity=".42"
+      />
+      <path
+        d="M26.5 36.5c0 8.2 3.4 14.3 5.5 17 2.1-2.7 5.5-8.8 5.5-17Z"
+        fill="currentColor"
+        fillOpacity=".11"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M29 42.5h6"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        opacity=".55"
+      />
+    </svg>
+  );
+}
+
+function HeroArtwork({ icon, variant = "default" }) {
+  return (
+    <div
+      className={`nyx-hero-decoration nyx-hero-art ${
+        variant === "match" ? "nyx-hero-art-match" : ""
+      }`}
+      aria-hidden="true"
+    >
+      <span className="nyx-art-glow nyx-art-glow-a" />
+      <span className="nyx-art-glow nyx-art-glow-b" />
+      <div className="nyx-court-grid" />
+      <div className="nyx-orbit nyx-orbit-wide">
+        <span className="nyx-orbit-dot" />
+      </div>
+      <div className="nyx-orbit nyx-orbit-tight">
+        <span className="nyx-orbit-dot" />
+      </div>
+      <span className="nyx-art-spark nyx-spark-one" />
+      <span className="nyx-art-spark nyx-spark-two" />
+      <div className="nyx-floating-ball">{icon}</div>
+      <div className="nyx-decoration-ring" />
+    </div>
+  );
+}
 
 function formatTournamentDate(date) {
   if (!date) return "Date not set";
@@ -37,6 +107,9 @@ export default function Home() {
   const [tournaments, setTournaments] = useState([]);
   const [tournamentLoadError, setTournamentLoadError] = useState("");
   const [activeTournament, setActiveTournament] = useState(0);
+  const [slideshowPlaying, setSlideshowPlaying] = useState(true);
+  const [carouselHovered, setCarouselHovered] = useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     let cancelled = false;
@@ -101,16 +174,32 @@ export default function Home() {
     };
   }, []);
 
-  // Auto animation slider for featured tournament card (every 4 seconds)
+  // Advance the featured tournament carousel unless it is paused or hovered.
   useEffect(() => {
-    if (tournaments.length < 2) return undefined;
-    const interval = setInterval(() => {
+    if (
+      tournaments.length < 2 ||
+      !slideshowPlaying ||
+      carouselHovered ||
+      prefersReducedMotion
+    ) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
       setActiveTournament((current) => (current + 1) % tournaments.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [tournaments.length]);
+    }, SLIDESHOW_INTERVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeTournament,
+    carouselHovered,
+    prefersReducedMotion,
+    slideshowPlaying,
+    tournaments.length,
+  ]);
 
   const tournament = tournaments[activeTournament];
+  const slideshowPaused =
+    !slideshowPlaying || carouselHovered || prefersReducedMotion;
   const changeTournament = (direction) => {
     if (tournaments.length < 2) return;
     setActiveTournament((current) => {
@@ -133,24 +222,36 @@ export default function Home() {
       <style>{inlineStyles}</style>
       <div className="nyx-container">
         {/* Hero Section */}
-        <section className="nyx-hero nyx-reveal">
+        <section className="nyx-hero nyx-hero-primary">
           <div className="nyx-hero-content">
-            <div className="nyx-eyebrow">
+            <div
+              className="nyx-eyebrow nyx-hero-enter"
+              style={{ "--nyx-order": 0 }}
+            >
               <span className="nyx-live-dot" />
               REGISTRATION OPEN FOR SEASON 2026
             </div>
 
-            <h1 className="nyx-hero-title">
+            <h1
+              className="nyx-hero-title nyx-hero-enter"
+              style={{ "--nyx-order": 1 }}
+            >
               Elevate Your Badminton Game with{" "}
               <span className="nyx-brand-name">nyx</span>
             </h1>
 
-            <p className="nyx-hero-description">
+            <p
+              className="nyx-hero-description nyx-hero-enter"
+              style={{ "--nyx-order": 2 }}
+            >
               Enroll in premier tournaments, track live match brackets in
               real-time, and climb the verified player leaderboard.
             </p>
 
-            <div className="nyx-hero-actions">
+            <div
+              className="nyx-hero-actions nyx-hero-enter"
+              style={{ "--nyx-order": 3 }}
+            >
               <button
                 className="nyx-button nyx-button-dark"
                 onClick={() =>
@@ -171,18 +272,19 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="nyx-hero-decoration">
-            <div className="nyx-court-grid" />
-            <div className="nyx-floating-ball">
-              <SportsTennis />
-            </div>
-            <div className="nyx-decoration-ring" />
-          </div>
+          <HeroArtwork icon={<ShuttleIcon />} />
         </section>
 
         {/* Featured Tournament Card */}
         {tournament ? (
-          <section className="nyx-feature-card nyx-reveal" id="nyx-tournament">
+          <section
+            className="nyx-feature-card"
+            id="nyx-tournament"
+            aria-roledescription="carousel"
+            aria-label="Featured tournaments"
+            onMouseEnter={() => setCarouselHovered(true)}
+            onMouseLeave={() => setCarouselHovered(false)}
+          >
             <div className="nyx-feature-top">
               <span className="nyx-label">FEATURED EVENT</span>
 
@@ -193,18 +295,49 @@ export default function Home() {
 
             <div className="nyx-feature-image-wrap">
               <img
-                className="nyx-feature-image"
+                key={`image-${tournament.id}`}
+                className="nyx-feature-image nyx-kenburns"
                 src={tournament.image}
                 alt={tournament.title}
               />
 
               <div className="nyx-image-overlay" />
 
-              <span className="nyx-image-category">{tournament.date}</span>
+              <span
+                className="nyx-image-category"
+                key={`date-${tournament.id}`}
+              >
+                {tournament.date}
+              </span>
 
               {tournaments.length > 1 && (
                 <>
+                  {!prefersReducedMotion && (
+                    <button
+                      type="button"
+                      className="nyx-carousel-toggle"
+                      onClick={() =>
+                        setSlideshowPlaying((isPlaying) => !isPlaying)
+                      }
+                      aria-label={
+                        slideshowPlaying
+                          ? "Pause featured tournament slideshow"
+                          : "Play featured tournament slideshow"
+                      }
+                      title={
+                        slideshowPlaying ? "Pause slideshow" : "Play slideshow"
+                      }
+                    >
+                      {slideshowPlaying ? (
+                        <PauseRounded />
+                      ) : (
+                        <PlayArrowRounded />
+                      )}
+                    </button>
+                  )}
+
                   <button
+                    type="button"
                     className="nyx-carousel-button nyx-carousel-left"
                     onClick={() => changeTournament(-1)}
                     aria-label="Previous tournament"
@@ -213,17 +346,58 @@ export default function Home() {
                   </button>
 
                   <button
+                    type="button"
                     className="nyx-carousel-button nyx-carousel-right"
                     onClick={() => changeTournament(1)}
                     aria-label="Next tournament"
                   >
                     <KeyboardArrowRight />
                   </button>
+
+                  <div
+                    className="nyx-carousel-dots"
+                    role="group"
+                    aria-label="Choose a featured tournament"
+                  >
+                    {tournaments.map((item, index) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`nyx-carousel-dot ${
+                          index === activeTournament ? "is-active" : ""
+                        }`}
+                        onClick={() => setActiveTournament(index)}
+                        aria-label={`Show featured tournament ${index + 1}: ${item.title}`}
+                        aria-current={
+                          index === activeTournament ? "true" : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+
+                  {!prefersReducedMotion && (
+                    <div
+                      className="nyx-carousel-progress"
+                      aria-hidden="true"
+                    >
+                      <span
+                        key={`${tournament.id}-${
+                          slideshowPaused ? "paused" : "playing"
+                        }`}
+                        className={`nyx-carousel-progress-fill ${
+                          slideshowPaused ? "is-paused" : ""
+                        }`}
+                      />
+                    </div>
+                  )}
                 </>
               )}
             </div>
 
-            <div className="nyx-feature-info">
+            <div
+              className="nyx-feature-info nyx-slide-copy"
+              key={`copy-${tournament.id}`}
+            >
               <h2>{tournament.title}</h2>
 
               <p className="nyx-feature-description">
@@ -253,7 +427,7 @@ export default function Home() {
             </div>
           </section>
         ) : (
-          <section className="nyx-feature-card nyx-reveal" id="nyx-tournament">
+          <section className="nyx-feature-card" id="nyx-tournament">
             <span className="nyx-label">FEATURED EVENT</span>
             <p
               role={tournamentLoadError ? "alert" : "status"}
@@ -273,8 +447,9 @@ export default function Home() {
         )}
 
         {/* Today's Matches Hero */}
-        <section
-          className="nyx-hero nyx-match-hero nyx-reveal"
+        <PublicReveal
+          as="section"
+          className="nyx-hero nyx-match-hero"
           id="nyx-matches"
         >
           <div className="nyx-hero-content">
@@ -311,10 +486,15 @@ export default function Home() {
               </button>
             </div>
           </div>
-        </section>
+          <HeroArtwork icon={<BoltRounded />} variant="match" />
+        </PublicReveal>
 
         {/* Top Players Leaderboard */}
-        <section className="nyx-leaderboard-section nyx-reveal">
+        <PublicReveal
+          as="section"
+          className="nyx-leaderboard-section"
+          delay={80}
+        >
           <div className="nyx-hero nyx-leaderboard-hero">
             <div className="nyx-hero-content">
               <div className="nyx-eyebrow">
@@ -343,16 +523,10 @@ export default function Home() {
                 </button>
               </div>
             </div>
-            <div className="nyx-hero-decoration" aria-hidden="true">
-              <div className="nyx-court-grid" />
-              <div className="nyx-floating-ball">
-                <MilitaryTech />
-              </div>
-              <div className="nyx-decoration-ring" />
-            </div>
+            <HeroArtwork icon={<MilitaryTech />} />
           </div>
 
-        </section>
+        </PublicReveal>
 
       </div>
     </div>

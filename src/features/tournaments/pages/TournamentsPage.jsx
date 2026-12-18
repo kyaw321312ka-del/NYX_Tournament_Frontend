@@ -10,7 +10,6 @@ import {
   VisibilityOutlined,
   GridViewOutlined,
   TableRowsOutlined,
-  SportsTennis,
   PaymentsOutlined,
 } from "@mui/icons-material";
 import { getTournaments } from "../api/tournamentApi";
@@ -951,9 +950,9 @@ function Tournaments() {
         }
       `}</style>
 
-      <main className="tournament-page">
+      <main className="tournament-page nyx-tournaments-page">
         <div className="tournament-container">
-          <header className="tournament-header">
+          <header className="tournament-header nyx-enter">
             <div className="tournament-header-content">
               <div className="tournament-eyebrow">
                 <span className="tournament-official-badge">
@@ -978,7 +977,10 @@ function Tournaments() {
             
           </header>
 
-          <section className="tournament-filters">
+          <section
+            className="tournament-filters nyx-enter"
+            style={{ "--nyx-enter-order": 1 }}
+          >
             <div className="tournament-filter-top">
               <div className="tournament-search-box">
                 <Search className="tournament-search-icon" />
@@ -1057,7 +1059,10 @@ function Tournaments() {
             </div>
           </section>
 
-          <div className="tournament-results-heading">
+          <div
+            className="tournament-results-heading nyx-enter"
+            style={{ "--nyx-enter-order": 2 }}
+          >
             <span className="tournament-results-count">
               {loading
                 ? "Loading tournaments..."
@@ -1083,6 +1088,7 @@ function Tournaments() {
 
           {loading ? (
             <section
+              key="tournament-skeletons"
               className={
                 view === "grid"
                   ? "tournament-grid"
@@ -1118,7 +1124,10 @@ function Tournaments() {
               )}
             </section>
           ) : filteredTournaments.length === 0 ? (
-            <section className="tournament-empty-state">
+            <section
+              key="tournament-empty"
+              className="tournament-empty-state nyx-view-enter"
+            >
               <div className="tournament-empty-icon">
                 <Search />
               </div>
@@ -1147,9 +1156,16 @@ function Tournaments() {
               )}
             </section>
           ) : view === "grid" ? (
-            <section className="tournament-grid">
-              {filteredTournaments.map((item) => (
-                <article className="tournament-card" key={item.id}>
+            <section
+              key="tournament-grid"
+              className="tournament-grid nyx-view-enter"
+            >
+              {filteredTournaments.map((item, index) => (
+                <article
+                  className="tournament-card nyx-stagger-item"
+                  key={item.id}
+                  style={{ "--nyx-index": Math.min(index, 8) }}
+                >
                   <div className="tournament-card-image-wrapper">
                     <img
                       className="tournament-card-image"
@@ -1227,7 +1243,10 @@ function Tournaments() {
               ))}
             </section>
           ) : (
-            <section className="tournament-table-wrapper">
+            <section
+              key="tournament-table"
+              className="tournament-table-wrapper nyx-view-enter"
+            >
               <table className="tournament-table">
                 <thead className="tournament-table-head">
                   <tr className="tournament-table-header-row">
@@ -1243,8 +1262,12 @@ function Tournaments() {
                 </thead>
 
                 <tbody className="tournament-table-body">
-                  {filteredTournaments.map((item) => (
-                    <tr className="tournament-table-row" key={item.id}>
+                  {filteredTournaments.map((item, index) => (
+                    <tr
+                      className="tournament-table-row nyx-stagger-item"
+                      key={item.id}
+                      style={{ "--nyx-index": Math.min(index, 8) }}
+                    >
                       <td className="tournament-table-cell">
                         <div className="tournament-table-name">
                           <img

@@ -12,6 +12,7 @@ import {
 import { getTournaments } from "../../tournaments/api/tournamentApi";
 import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
+import NyxLoading from "../../../core/components/NyxLoading";
 
 export default function WebLeaderboard() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -686,7 +687,7 @@ export default function WebLeaderboard() {
         }
       `}</style>
 
-      <main className="leaderboard-page">
+      <main className="leaderboard-page nyx-leaderboard-page">
         <div className="leaderboard-container">
           {/* Top Controls: Search Bar & Tournament Dropdown Filter */}
           <div className="leaderboard-top-controls">
@@ -720,7 +721,7 @@ export default function WebLeaderboard() {
               </button>
 
               {showTourneyDropdown && (
-                <div className="tourney-menu-list">
+                <div className="tourney-menu-list nyx-menu-enter">
                   {tournaments.map((tournament) => (
                     <button
                       key={tournament.id}
@@ -813,13 +814,16 @@ export default function WebLeaderboard() {
             </div>
           )}
           {(loadingTournaments || loadingLeaderboard) && (
-            <div className="empty-ranking" role="status">
-              {loadingTournaments && viewMode === "category"
-                ? "Loading tournaments…"
-                : viewMode === "overall"
-                  ? "Loading overall leaderboard…"
-                  : "Loading category leaderboard…"}
-            </div>
+            <NyxLoading
+              label={
+                loadingTournaments && viewMode === "category"
+                  ? "Loading tournaments…"
+                  : viewMode === "overall"
+                    ? "Loading overall leaderboard…"
+                    : "Loading category leaderboard…"
+              }
+              size={140}
+            />
           )}
           {!loadingTournaments &&
             !loadingLeaderboard &&
@@ -835,7 +839,7 @@ export default function WebLeaderboard() {
             <div className="podium-grid">
               {[topThree[1], topThree[0], topThree[2]]
                 .filter(Boolean)
-                .map((entry) => {
+                .map((entry, podiumIndex) => {
                   const rank = Number(entry.position);
                   const medal =
                     rank === 1 ? "👑" : rank === 2 ? "🥈" : "🥉";
@@ -848,7 +852,11 @@ export default function WebLeaderboard() {
                   return (
                     <div
                       key={entry.registrationId ?? entry.player.id}
-                      className={`podium-card podium-card-rank-${rank} ${rank === 1 ? "podium-card-first" : ""}`}
+                      className={`podium-card nyx-stagger-item podium-card-rank-${rank} ${rank === 1 ? "podium-card-first" : ""}`}
+                      style={{
+                        "--nyx-index":
+                          rank === 1 ? 1 : rank === 2 ? 0 : Math.max(podiumIndex, 2),
+                      }}
                     >
                       <span
                         className={`rank-badge-pill ${rank === 1 ? "badge-first" : rank === 2 ? "badge-second" : "badge-third"}`}
@@ -931,10 +939,11 @@ export default function WebLeaderboard() {
 
             <div>
               {remainingPlayers.length > 0 ? (
-                remainingPlayers.map((player) => (
+                remainingPlayers.map((player, rowIndex) => (
                   <div
-                    className={`rank-row-item ${viewMode === "overall" ? "rank-row-overall" : ""}`}
+                    className={`rank-row-item nyx-stagger-item ${viewMode === "overall" ? "rank-row-overall" : ""}`}
                     key={player.registrationId ?? player.player.id}
+                    style={{ "--nyx-index": Math.min(rowIndex, 8) }}
                   >
                     <div className="col-rank">
                       <span
@@ -1004,18 +1013,16 @@ export default function WebLeaderboard() {
                     </div>
                   </div>
                 ))
-              ) : (
+              ) : loadingTournaments || loadingLeaderboard ? null : (
                 <div className="empty-ranking">
                   {loadError
                     ? "The leaderboard could not be loaded."
-                    : loadingTournaments || loadingLeaderboard
-                      ? "Loading leaderboard…"
-                      : viewMode === "overall"
-                        ? entries.length === 0
-                          ? "No ranking points have been awarded yet."
-                          : "No players match your search."
-                        : categoryNotFinalized
-                          ? "This draw has been published, but results are not finalized yet. The leaderboard will be available once results are finalized."
+                    : viewMode === "overall"
+                      ? entries.length === 0
+                        ? "No ranking points have been awarded yet."
+                        : "No players match your search."
+                      : categoryNotFinalized
+                        ? "This draw has been published, but results are not finalized yet. The leaderboard will be available once results are finalized."
                         : !selectedCategoryId
                           ? "Select a tournament category to see its leaderboard."
                           : entries.length === 0

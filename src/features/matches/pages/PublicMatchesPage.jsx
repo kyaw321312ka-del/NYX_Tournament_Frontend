@@ -2008,9 +2008,9 @@ export default function WebMatches() {
         }
       `}</style>
 
-      <main className="tournament-page">
+      <main className="tournament-page nyx-matches-page">
         <div className="tournament-container">
-          <header className="topbar">
+          <header className="topbar nyx-enter">
             <div className="topbar-actions">
               <div className="tourney-dropdown-wrap" ref={tourneyDropdownRef}>
                 <div
@@ -2029,7 +2029,7 @@ export default function WebMatches() {
                 </div>
 
                 {showTourneyDropdown && (
-                  <div className="tourney-menu">
+                  <div className="tourney-menu nyx-menu-enter">
                     {tournaments.map((tournament) => (
                       <button
                         key={tournament.id}
@@ -2087,7 +2087,10 @@ export default function WebMatches() {
               </div>
             )}
 
-          <section className="tournament-info">
+          <section
+            className="tournament-info nyx-enter"
+            style={{ "--nyx-enter-order": 1 }}
+          >
             <div className="info-copy">
               <div className="info-heading-row">
                 <h1 className="tournament-title">{selectedTournamentName}</h1>
@@ -2112,8 +2115,10 @@ export default function WebMatches() {
           </section>
 
           <section
+            className="nyx-live-panel nyx-enter"
             aria-labelledby="public-live-matches-heading"
             style={{
+              "--nyx-enter-order": 2,
               marginTop: "16px",
               padding: "18px",
               border: "1px solid #fecaca",
@@ -2133,6 +2138,7 @@ export default function WebMatches() {
             >
               <span
                 aria-hidden="true"
+                className="nyx-live-ping"
                 style={{
                   width: "9px",
                   height: "9px",
@@ -2169,7 +2175,12 @@ export default function WebMatches() {
                 {liveMatches.map((record, index) => (
                   <div
                     key={`${record.category.id}-${record.match.id ?? record.match.matchId ?? index}`}
-                    style={{ display: "grid", gap: "7px" }}
+                    className="nyx-stagger-item"
+                    style={{
+                      "--nyx-index": Math.min(index, 8),
+                      display: "grid",
+                      gap: "7px",
+                    }}
                   >
                     <strong style={{ color: "#334155", fontSize: "12px" }}>
                       {record.tournament.title} · {getCategoryCode(record.category)}{" "}
@@ -2188,8 +2199,10 @@ export default function WebMatches() {
           </section>
 
           <section
+            className="nyx-enter"
             aria-labelledby="public-match-schedule-heading"
             style={{
+              "--nyx-enter-order": 3,
               marginTop: "16px",
               padding: "18px",
               border: "1px solid #e2e8f0",
@@ -2246,7 +2259,9 @@ export default function WebMatches() {
                   return (
                     <article
                       key={matchId}
+                      className="nyx-public-match-row nyx-stagger-item"
                       style={{
+                        "--nyx-index": Math.min(matchIndex, 8),
                         padding: "12px",
                         border: "1px solid #e2e8f0",
                         borderRadius: "9px",

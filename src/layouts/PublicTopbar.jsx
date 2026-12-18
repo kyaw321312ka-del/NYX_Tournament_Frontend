@@ -89,6 +89,7 @@ export default function Topbar() {
         }
       `}</style>
       <header
+        className={isAdminPage ? undefined : "nyx-topbar"}
         style={{
           backgroundColor: isAdminPage ? "#0f172a" : "#0b132b",
           color: "#ffffff",
@@ -232,6 +233,7 @@ export default function Topbar() {
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <Link
                 to="/login"
+                className="nyx-topbar-login"
                 style={{
                   color: "#ffffff",
                   fontSize: "12px",
@@ -245,6 +247,7 @@ export default function Topbar() {
               </Link>
               <Link
                 to="/register"
+                className="nyx-topbar-register"
                 style={{
                   backgroundColor: "#ff3366",
                   borderRadius: "7px",

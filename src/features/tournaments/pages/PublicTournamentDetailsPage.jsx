@@ -139,6 +139,7 @@ export default function TournamentDetails() {
 
   return (
     <main
+      className="nyx-public-detail"
       style={{
         minHeight: "100vh",
         width: "100%",
@@ -159,6 +160,7 @@ export default function TournamentDetails() {
       >
         {/* Hero Banner with Smart Centered Content Width */}
         <div
+          className="nyx-detail-hero"
           style={{
             position: "relative",
             width: "100%",
@@ -171,6 +173,7 @@ export default function TournamentDetails() {
         >
           {tournament.image && (
             <img
+              className="nyx-detail-hero-image"
               src={tournament.image}
               alt={tournament.title}
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
@@ -186,6 +189,7 @@ export default function TournamentDetails() {
           />
           <div style={{ position: "absolute", top: "20px", left: "24px" }}>
             <span
+              className="nyx-detail-status"
               style={{
                 background: "#087b59",
                 color: "#fff",
@@ -201,6 +205,7 @@ export default function TournamentDetails() {
           </div>
 
           <div
+            className="nyx-detail-hero-copy"
             style={{
               position: "absolute",
               bottom: "24px",
@@ -259,7 +264,9 @@ export default function TournamentDetails() {
           }}
         >
           <div
+            className="nyx-detail-stat nyx-stagger-item"
             style={{
+              "--nyx-index": 0,
               background: "#fff",
               border: "1px solid #eef0f3",
               padding: "20px 24px",
@@ -298,7 +305,9 @@ export default function TournamentDetails() {
             </div>
           </div>
           <div
+            className="nyx-detail-stat nyx-stagger-item"
             style={{
+              "--nyx-index": 1,
               background: "#fff",
               border: "1px solid #eef0f3",
               padding: "20px 24px",
@@ -348,6 +357,9 @@ export default function TournamentDetails() {
 
         {/* Tournament detail tabs */}
         <div
+          className="nyx-detail-tabs"
+          role="group"
+          aria-label="Tournament details sections"
           style={{
             display: "flex",
             gap: "10px",
@@ -363,18 +375,19 @@ export default function TournamentDetails() {
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              className={`nyx-detail-tab ${
+                activeTab === tab.id ? "is-active" : ""
+              }`}
               onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
               style={{
                 padding: "12px 20px",
-                border: "none",
-                background: "transparent",
                 color: activeTab === tab.id ? "#ae1236" : "#596170",
                 fontSize: "14px",
                 fontWeight: "700",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
-                borderBottom: `3px solid ${activeTab === tab.id ? "#ae1236" : "transparent"}`,
-                transition: "all 0.2s",
               }}
             >
               {tab.label}
@@ -383,16 +396,18 @@ export default function TournamentDetails() {
         </div>
 
         {/* Dynamic Tab Components */}
-        {activeTab === "overview" && (
-          <Overview tournament={tournament} onEnroll={handleEnroll} />
-        )}
-        {activeTab === "categories" && <Events tournament={tournament} />}
-        {activeTab === "brackets" && (
-          <BracketsSchedule
-            key={String(tournament.id)}
-            tournament={tournament}
-          />
-        )}
+        <div key={activeTab} className="nyx-tab-panel nyx-view-enter">
+          {activeTab === "overview" && (
+            <Overview tournament={tournament} onEnroll={handleEnroll} />
+          )}
+          {activeTab === "categories" && <Events tournament={tournament} />}
+          {activeTab === "brackets" && (
+            <BracketsSchedule
+              key={String(tournament.id)}
+              tournament={tournament}
+            />
+          )}
+        </div>
       </div>
     </main>
   );

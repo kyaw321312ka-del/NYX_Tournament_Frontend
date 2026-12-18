@@ -36,12 +36,22 @@ function Layout() {
 
   return (
     <div className="min-h-screen bg-gray-950 flex justify-center">
-      <div className="w-full bg-[#f8f9fa] min-h-screen flex flex-col shadow-2xl relative">
+      <div
+        className={`w-full bg-[#f8f9fa] min-h-screen flex flex-col shadow-2xl relative ${
+          isAdminRoute ? "" : "nyx-public"
+        }`}
+      >
         {!isAdminRoute && <PublicTopbar />}
         <main
           className={`flex-1 ${isAdminRoute ? "p-0" : "p-3 md:p-4"}`}
         >
-          <AppRoutes />
+          {isAdminRoute ? (
+            <AppRoutes />
+          ) : (
+            <div className="nyx-route-stage" key={location.pathname}>
+              <AppRoutes />
+            </div>
+          )}
         </main>
         {!isAdminRoute && <PublicFooter />}
       </div>
