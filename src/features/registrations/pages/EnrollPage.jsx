@@ -12,6 +12,7 @@ import {
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getEnrollmentPaymentMethods } from "../../payments/api/paymentApi";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
+import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import {
   cancelRegistrationForPartnerChange,
   createPartnerInvitation,
@@ -26,14 +27,24 @@ export default function Enroll() {
   const { session, refreshUser } = useAuth();
   const tournamentData = location.state?.tournament;
   const categoryData = location.state?.category; // e.g. "Men's Singles" or "Mixed Doubles"
-  const categoryName =
-    typeof categoryData === "string"
-      ? categoryData
-      : categoryData?.categoryName || categoryData?.name || "";
   const tournamentCategoryId =
     typeof categoryData === "object"
       ? (categoryData?.id ?? categoryData?.tournamentCategoryId)
       : null;
+  const categoryName =
+    typeof categoryData === "string"
+      ? categoryData
+      : categoryData?.categoryName || categoryData?.name || "";
+  const tournamentCategory = tournamentData?.categories?.find(
+    (category) => String(category.id) === String(tournamentCategoryId),
+  );
+  const ageGroupCategory = tournamentCategory?.ageGroup
+    ? tournamentCategory
+    : categoryData;
+  const ageGroupLabel =
+    ageGroupCategory && typeof ageGroupCategory === "object"
+      ? getAgeGroupLabel(ageGroupCategory)
+      : "Open / no age limit";
   const categoryPairingType =
     typeof categoryData === "object" ? categoryData?.pairingType || "" : "";
   const parsedEntryFee = Number(
@@ -509,13 +520,9 @@ export default function Enroll() {
       setShowSuccessModal(true);
     } catch (error) {
       setErrorMessage(
-        error?.status === 409
-          ? registrationPaymentStatus === "submitted"
-            ? "Your payment proof has already been submitted and is awaiting review. Please wait for the administrator's decision."
-            : "This payment couldn't be submitted because the registration or payment status has changed. Refresh the page and check the latest status before trying again."
-          : error instanceof Error
-            ? error.message
-            : "Unable to submit enrollment payment. You can retry without creating another registration.",
+        error instanceof Error
+          ? error.message
+          : "Unable to submit enrollment payment. You can retry without creating another registration.",
       );
       setShowErrorModal(true);
     } finally {
@@ -719,7 +726,7 @@ export default function Enroll() {
                 className="nyx-summary-grid"
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                  gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
                   gap: "16px",
                   background: "#f8f9fa",
                   padding: "14px 18px",
@@ -814,6 +821,27 @@ export default function Enroll() {
                     }}
                   >
                     {categoryName || "Category unavailable"}
+                  </div>
+                </div>
+                <div>
+                  <div
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: "800",
+                      color: "#727987",
+                      marginBottom: "3px",
+                    }}
+                  >
+                    AGE GROUP
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: "800",
+                      color: "#334155",
+                    }}
+                  >
+                    {ageGroupLabel}
                   </div>
                 </div>
               </div>
