@@ -950,11 +950,14 @@ export default function WebMatches() {
   );
   const categories = Array.isArray(selectedTournament?.categories)
     ? selectedTournament.categories.filter(
-        (category) => getCategoryCode(category) && getCategoryName(category),
+        (category) =>
+          category.id != null &&
+          getCategoryCode(category) &&
+          getCategoryName(category),
       )
     : [];
   const selectedCategory = categories.find(
-    (category) => getCategoryCode(category) === activeCategory,
+    (category) => String(category.id) === activeCategory,
   );
   const tournaments = availableTournaments;
 
@@ -975,8 +978,10 @@ export default function WebMatches() {
         setAvailableTournaments(publishedTournaments);
         const firstTournament = publishedTournaments[0];
         setSelectedTournamentId(String(firstTournament?.id ?? ""));
-        const firstCategory = firstTournament?.categories?.[0];
-        setActiveCategory(firstCategory ? getCategoryCode(firstCategory) : "");
+        const firstCategory = firstTournament?.categories?.find(
+          (category) => category.id != null,
+        );
+        setActiveCategory(String(firstCategory?.id ?? ""));
       } catch (error) {
         if (!cancelled) {
           setAvailableTournaments([]);
@@ -2049,10 +2054,10 @@ export default function WebMatches() {
                         className={`tourney-option ${selectedTournamentId === String(tournament.id) ? "tourney-option-active" : ""}`}
                         onClick={() => {
                           setSelectedTournamentId(String(tournament.id));
-                          const firstCategory = tournament.categories?.[0];
-                          setActiveCategory(
-                            firstCategory ? getCategoryCode(firstCategory) : "",
+                          const firstCategory = tournament.categories?.find(
+                            (category) => category.id != null,
                           );
+                          setActiveCategory(String(firstCategory?.id ?? ""));
                           setShowTourneyDropdown(false);
                           setNotice(`Switched to ${tournament.title}`);
                         }}
@@ -2069,11 +2074,13 @@ export default function WebMatches() {
           <nav className="category-tabs" aria-label="Match category">
             {categories.map((category) => (
               <button
-                key={getCategoryCode(category)}
-                className={`category-tab ${activeCategory === getCategoryCode(category) ? "category-tab-active" : ""}`}
+                key={category.id}
+                className={`category-tab ${activeCategory === String(category.id) ? "category-tab-active" : ""}`}
                 onClick={() => {
-                  setActiveCategory(getCategoryCode(category));
-                  setNotice(`Filtered by ${getCategoryName(category)}`);
+                  setActiveCategory(String(category.id));
+                  setNotice(
+                    `Filtered by ${getCategoryName(category)} · ${getAgeGroupLabel(category)}`,
+                  );
                 }}
               >
                 <span className="category-code">{getCategoryCode(category)}</span>
