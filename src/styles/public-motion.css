@@ -1290,6 +1290,525 @@
   }
 }
 
+/* ---------- Friendly, animated error states ---------- */
+
+.nyx-public .nyx-error-state {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  width: 100%;
+  padding: 34px 38px;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  border: 1px solid #f3d7dd;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 8% 18%, rgb(255 255 255 / 96%) 0, transparent 34%),
+    linear-gradient(135deg, #fff8f9 0%, #ffffff 55%, #fffdf8 100%);
+  box-shadow: 0 18px 44px rgb(118 23 43 / 7%);
+  animation: nyxErrorIn 620ms var(--nyx-motion-ease) backwards;
+}
+
+.nyx-public .nyx-error-state::before {
+  position: absolute;
+  top: -90px;
+  right: -80px;
+  z-index: 0;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(230 57 80 / 14%), transparent 68%);
+  content: "";
+  pointer-events: none;
+  animation: nyxErrorGlow 5.5s ease-in-out infinite;
+}
+
+.nyx-public .nyx-error-art {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 0 0 auto;
+  width: 132px;
+  height: 132px;
+  place-items: center;
+}
+
+.nyx-public .nyx-error-wave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border: 1px solid rgb(230 57 80 / 28%);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: nyxErrorWave 3.2s ease-out infinite;
+}
+
+.nyx-public .nyx-error-wave-b {
+  animation-delay: 1.6s;
+}
+
+.nyx-public .nyx-error-orb {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 72px;
+  height: 72px;
+  border: 1px solid #f5cdd5;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #ae1236;
+  box-shadow:
+    0 14px 30px rgb(174 18 54 / 14%),
+    inset 0 0 0 8px rgb(255 240 242 / 80%);
+  place-items: center;
+  animation: nyxErrorFloat 3.8s ease-in-out infinite;
+}
+
+.nyx-public .nyx-error-orb svg {
+  width: 32px;
+  height: 32px;
+  font-size: 32px;
+  animation: nyxErrorNudge 4.2s ease-in-out infinite;
+}
+
+.nyx-public .nyx-error-dot {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f0b44d;
+  box-shadow: 0 0 10px rgb(240 180 77 / 55%);
+  pointer-events: none;
+  animation: nyxErrorDot 4s ease-in-out infinite;
+}
+
+.nyx-public .nyx-error-dot-a {
+  top: 13%;
+  right: 14%;
+}
+
+.nyx-public .nyx-error-dot-b {
+  bottom: 17%;
+  left: 11%;
+  width: 5px;
+  height: 5px;
+  background: #e63950;
+  box-shadow: 0 0 10px rgb(230 57 80 / 50%);
+  animation-delay: -1.8s;
+}
+
+.nyx-public .nyx-error-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 660px;
+}
+
+.nyx-public .nyx-error-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+  color: #ae1236;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.nyx-public .nyx-error-kicker::before {
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e63950;
+  content: "";
+}
+
+.nyx-public .nyx-error-title {
+  margin: 0 0 8px;
+  color: #172033;
+  font-family: inherit;
+  font-size: clamp(20px, 2.1vw, 26px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.35px;
+}
+
+.nyx-public .nyx-error-description {
+  margin: 0;
+  color: #5f6b7b;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.nyx-public .nyx-error-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  margin-top: 18px;
+  border: 1px solid #ae1236;
+  border-radius: 10px;
+  background: #ae1236;
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgb(174 18 54 / 20%);
+  transition:
+    transform 220ms var(--nyx-motion-ease),
+    background 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.nyx-public .nyx-error-retry:hover {
+  background: #c51b43;
+  box-shadow: 0 12px 24px rgb(174 18 54 / 26%);
+  transform: translateY(-2px);
+}
+
+.nyx-public .nyx-error-retry:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.nyx-public .nyx-error-retry:focus-visible {
+  outline: 3px solid rgb(230 57 80 / 30%);
+  outline-offset: 3px;
+}
+
+.nyx-public .nyx-error-retry svg {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  transition: transform 420ms var(--nyx-motion-ease);
+}
+
+.nyx-public .nyx-error-retry:hover svg {
+  transform: rotate(140deg);
+}
+
+.nyx-public .nyx-error-state.is-compact {
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  box-shadow: 0 8px 22px rgb(118 23 43 / 5%);
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-art {
+  width: 78px;
+  height: 78px;
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-wave {
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-orb {
+  width: 48px;
+  height: 48px;
+  box-shadow: 0 8px 18px rgb(174 18 54 / 12%);
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-orb svg {
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-kicker {
+  display: none;
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-title {
+  margin-bottom: 4px;
+  font-size: 16px;
+  letter-spacing: -0.1px;
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-description {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.nyx-public .nyx-error-state.is-compact .nyx-error-retry {
+  min-height: 36px;
+  padding: 0 13px;
+  margin-top: 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+.nyx-public .nyx-error-state.nyx-inline-error {
+  gap: 14px;
+  padding: 15px 16px;
+  margin: 0 0 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff8f9 0%, #ffffff 100%);
+  box-shadow: none;
+  animation-duration: 480ms;
+}
+
+.nyx-public .nyx-error-state.nyx-inline-error .nyx-error-art {
+  width: 68px;
+  height: 68px;
+}
+
+.nyx-public .nyx-error-state.nyx-inline-error .nyx-error-wave {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+}
+
+.nyx-public .nyx-error-state.nyx-inline-error .nyx-error-orb {
+  width: 42px;
+  height: 42px;
+}
+
+.nyx-public .nyx-error-state.nyx-inline-error .nyx-error-orb svg {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.nyx-public .nyx-page .nyx-home-error {
+  margin-bottom: 36px;
+}
+
+.nyx-public .nyx-page-error,
+.nyx-public .nyx-leaderboard-page .nyx-leaderboard-error,
+.nyx-public .nyx-matches-page .nyx-matches-error {
+  margin-top: 4px;
+  margin-bottom: 24px;
+}
+
+.nyx-public .nyx-detail-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 72vh;
+  padding: 36px 20px;
+  background: #f7f8fa;
+  box-sizing: border-box;
+}
+
+.nyx-public .nyx-detail-error .nyx-error-state {
+  max-width: 780px;
+}
+
+.nyx-public .nyx-detail-loading {
+  display: grid;
+  min-height: 72vh;
+  padding: 24px;
+  background: #f7f8fa;
+  box-sizing: border-box;
+  place-items: center;
+}
+
+.nyx-public .nyx-error-secondary {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #596170;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgb(89 97 112 / 35%);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition:
+    color 220ms ease,
+    background 220ms ease;
+}
+
+.nyx-public .nyx-error-secondary:hover {
+  background: #fff0f2;
+  color: #ae1236;
+}
+
+.nyx-public .nyx-error-secondary:focus-visible {
+  outline: 2px solid #ae1236;
+  outline-offset: 2px;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact {
+  width: min(100%, 330px);
+  border-color: rgb(248 113 113 / 26%);
+  background: rgb(255 255 255 / 4%);
+  box-shadow: none;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact::before {
+  display: none;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-title {
+  color: #ffffff;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-description {
+  color: #aab6c8;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-art {
+  width: 64px;
+  height: 64px;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-orb {
+  width: 42px;
+  height: 42px;
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 7%);
+  color: #ff8ea3;
+  box-shadow: none;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-wave {
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border-color: rgb(255 138 157 / 25%);
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-retry {
+  border-color: #ff3366;
+  background: #ff3366;
+  box-shadow: none;
+}
+
+.nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-retry:hover {
+  background: #ff4b79;
+}
+
+.nyx-public .nyx-footer-contact-skeleton {
+  display: grid;
+  gap: 11px;
+  width: min(100%, 230px);
+  padding: 5px 0;
+}
+
+.nyx-public .nyx-footer-contact-skeleton span {
+  display: block;
+  width: 78%;
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgb(148 163 184 / 10%) 0%,
+    rgb(148 163 184 / 30%) 45%,
+    rgb(148 163 184 / 10%) 100%
+  );
+  background-size: 220% 100%;
+  animation: nyxFooterSkeleton 1.5s linear infinite;
+}
+
+.nyx-public .nyx-footer-contact-skeleton span:nth-child(2) {
+  width: 94%;
+}
+
+.nyx-public .nyx-footer-contact-skeleton span:nth-child(3) {
+  width: 66%;
+}
+
+.nyx-public .nyx-footer-contact-skeleton span:nth-child(4) {
+  width: 84%;
+}
+
+@keyframes nyxErrorIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nyxErrorFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes nyxErrorNudge {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-7deg);
+  }
+  65% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes nyxErrorWave {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes nyxErrorDot {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0) scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.1);
+  }
+}
+
+@keyframes nyxErrorGlow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate(-14px, 10px) scale(1.08);
+  }
+}
+
+@keyframes nyxFooterSkeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
@@ -1316,6 +1835,54 @@
 
   .nyx-public .nyx-page .nyx-hero-primary .nyx-hero-content {
     padding: 26px 20px;
+  }
+
+  .nyx-public .nyx-error-state {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 26px 22px;
+  }
+
+  .nyx-public .nyx-error-state .nyx-error-art {
+    width: 106px;
+    height: 106px;
+  }
+
+  .nyx-public .nyx-error-state.is-compact {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .nyx-public .nyx-error-state.is-compact .nyx-error-art {
+    width: 70px;
+    height: 70px;
+  }
+
+  .nyx-public .nyx-error-state.is-compact .nyx-error-orb {
+    width: 46px;
+    height: 46px;
+  }
+
+  .nyx-public .nyx-footer .nyx-error-state.is-compact {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+
+  .nyx-public .nyx-footer .nyx-error-state.is-compact .nyx-error-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .nyx-public .nyx-error-state.nyx-inline-error .nyx-error-art {
+    width: 62px;
+    height: 62px;
   }
 }
 
@@ -1393,6 +1960,16 @@
   .nyx-public .nyx-leaderboard-page .avatar-img,
   .nyx-public .nyx-leaderboard-page .badge-first,
   .nyx-public .nyx-leaderboard-page .nyx-menu-enter {
+    animation: none !important;
+  }
+
+  .nyx-public .nyx-error-state,
+  .nyx-public .nyx-error-state::before,
+  .nyx-public .nyx-error-orb,
+  .nyx-public .nyx-error-orb svg,
+  .nyx-public .nyx-error-wave,
+  .nyx-public .nyx-error-dot,
+  .nyx-public .nyx-footer-contact-skeleton span {
     animation: none !important;
   }
 

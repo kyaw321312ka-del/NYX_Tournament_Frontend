@@ -13,6 +13,7 @@ import { getTournaments } from "../../tournaments/api/tournamentApi";
 import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 import NyxLoading from "../../../core/components/NyxLoading";
+import PublicErrorState from "../../../core/components/PublicErrorState";
 
 export default function WebLeaderboard() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -778,6 +779,20 @@ export default function WebLeaderboard() {
             ))}
           </nav>
 
+          {loadError ? (
+            <PublicErrorState
+              className="nyx-leaderboard-error"
+              title={
+                viewMode === "overall" || selectedCategoryId
+                  ? "Leaderboard couldn't load"
+                  : "Tournaments couldn't load"
+              }
+              description={loadError}
+              retryLabel="Try again"
+              onRetry={() => setReloadKey((key) => key + 1)}
+            />
+          ) : (
+            <>
           {/* Season Header */}
           <div className="season-header-box">
             <div className="season-title-wrap">
@@ -801,18 +816,6 @@ export default function WebLeaderboard() {
             </span>
           </div>
 
-          {loadError && (
-            <div className="empty-ranking" role="alert">
-              {loadError}
-              <button
-                type="button"
-                className="tourney-option-item"
-                onClick={() => setReloadKey((key) => key + 1)}
-              >
-                Retry
-              </button>
-            </div>
-          )}
           {(loadingTournaments || loadingLeaderboard) && (
             <NyxLoading
               label={
@@ -827,7 +830,6 @@ export default function WebLeaderboard() {
           )}
           {!loadingTournaments &&
             !loadingLeaderboard &&
-            !loadError &&
             viewMode === "category" &&
             tournaments.length === 0 && (
               <div className="empty-ranking">
@@ -1015,23 +1017,23 @@ export default function WebLeaderboard() {
                 ))
               ) : loadingTournaments || loadingLeaderboard ? null : (
                 <div className="empty-ranking">
-                  {loadError
-                    ? "The leaderboard could not be loaded."
-                    : viewMode === "overall"
-                      ? entries.length === 0
-                        ? "No ranking points have been awarded yet."
-                        : "No players match your search."
-                      : categoryNotFinalized
-                        ? "This draw has been published, but results are not finalized yet. The leaderboard will be available once results are finalized."
-                        : !selectedCategoryId
-                          ? "Select a tournament category to see its leaderboard."
-                          : entries.length === 0
-                            ? "No finalized entries are available for this category yet."
-                            : "No players match your search."}
+                  {viewMode === "overall"
+                    ? entries.length === 0
+                      ? "No ranking points have been awarded yet."
+                      : "No players match your search."
+                    : categoryNotFinalized
+                      ? "This draw has been published, but results are not finalized yet. The leaderboard will be available once results are finalized."
+                      : !selectedCategoryId
+                        ? "Select a tournament category to see its leaderboard."
+                        : entries.length === 0
+                          ? "No finalized entries are available for this category yet."
+                          : "No players match your search."}
                 </div>
               )}
             </div>
           </div>
+            </>
+          )}
         </div>
       </main>
     </>

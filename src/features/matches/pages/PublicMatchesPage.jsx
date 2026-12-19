@@ -12,6 +12,7 @@ import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
 import MatchScheduleCard from "../components/MatchScheduleCard";
 import { flattenDrawMatches, isMatchLive } from "../utils/matchStatus";
 import NyxLoading from "../../../core/components/NyxLoading";
+import PublicErrorState from "../../../core/components/PublicErrorState";
 
 const PUBLIC_BRACKET_COLUMN_WIDTH = 250;
 const PUBLIC_BRACKET_COLUMN_GAP = 32;
@@ -468,6 +469,7 @@ function BracketModal({
   draw,
   loading,
   loadError,
+  onRetry,
 }) {
   const [selectedRound, setSelectedRound] = useState("All");
   const [bracketZoom, setBracketZoom] = useState(1);
@@ -638,13 +640,16 @@ function BracketModal({
             </>
           )}
           {loading ? (
-            <p role="status" style={{ color: "#64748b" }}>
-              Loading published bracket…
-            </p>
+            <NyxLoading label="Loading published bracket…" size={110} />
           ) : loadError ? (
-            <p role="alert" style={{ color: "#b91c1c" }}>
-              Unable to load bracket: {loadError}
-            </p>
+            <PublicErrorState
+              compact
+              className="nyx-inline-error nyx-modal-error"
+              title="Bracket couldn't load"
+              description={loadError}
+              retryLabel="Reload bracket"
+              onRetry={onRetry}
+            />
           ) : !draw || !hasMatches ? (
             <p role="status" style={{ color: "#64748b" }}>
               No published bracket is available for this category yet.
@@ -934,6 +939,9 @@ export default function WebMatches() {
   const [showBracket, setShowBracket] = useState(false);
   const [showTourneyDropdown, setShowTourneyDropdown] = useState(false);
   const [notice, setNotice] = useState("");
+  const [tournamentReloadKey, setTournamentReloadKey] = useState(0);
+  const [liveReloadKey, setLiveReloadKey] = useState(0);
+  const [drawReloadKey, setDrawReloadKey] = useState(0);
 
   const tourneyDropdownRef = useRef(null);
 
@@ -971,6 +979,10 @@ export default function WebMatches() {
         setActiveCategory(firstCategory ? getCategoryCode(firstCategory) : "");
       } catch (error) {
         if (!cancelled) {
+          setAvailableTournaments([]);
+          setSelectedTournamentId("");
+          setActiveCategory("");
+          setLiveMatches([]);
           setTournamentLoadError(
             error instanceof Error
               ? error.message
@@ -986,10 +998,12 @@ export default function WebMatches() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tournamentReloadKey]);
 
   useEffect(() => {
-    if (loadingTournaments) return undefined;
+    if (loadingTournaments || availableTournaments.length === 0) {
+      return undefined;
+    }
     let cancelled = false;
     let refreshTimer;
 
@@ -1023,13 +1037,12 @@ export default function WebMatches() {
         );
         if (failedRequests > 0) {
           setLiveMatchesError(
-            `Unable to refresh live matches for ${failedRequests} ${
-              failedRequests === 1 ? "category" : "categories"
-            }.`,
+            `We couldn't refresh live scores for ${failedRequests === 1 ? "one event category" : `${failedRequests} event categories`}. Please try again in a moment.`,
           );
         }
       } catch (error) {
         if (!cancelled) {
+          setLiveMatches([]);
           setLiveMatchesError(
             error instanceof Error
               ? error.message
@@ -1049,7 +1062,7 @@ export default function WebMatches() {
       cancelled = true;
       window.clearTimeout(refreshTimer);
     };
-  }, [availableTournaments, loadingTournaments]);
+  }, [availableTournaments, loadingTournaments, liveReloadKey]);
 
   useEffect(() => {
     const categoryId = selectedCategory?.id;
@@ -1083,7 +1096,7 @@ export default function WebMatches() {
     return () => {
       cancelled = true;
     };
-  }, [selectedCategory?.id]);
+  }, [selectedCategory?.id, drawReloadKey]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -2074,19 +2087,23 @@ export default function WebMatches() {
             ))}
           </nav>
 
-          {tournamentLoadError && (
-            <div className="empty-state" role="alert">
-              Unable to load tournaments: {tournamentLoadError}
+          {loadingTournaments ? (
+            <NyxLoading label="Loading match centre..." size={160} />
+          ) : tournamentLoadError ? (
+            <PublicErrorState
+              className="nyx-matches-error"
+              title="Match centre couldn't load"
+              description={tournamentLoadError}
+              retryLabel="Reload match centre"
+              onRetry={() => setTournamentReloadKey((key) => key + 1)}
+            />
+          ) : availableTournaments.length === 0 ? (
+            <div className="empty-state" role="status">
+              No published tournaments are available yet. Please check back
+              soon.
             </div>
-          )}
-          {!loadingTournaments &&
-            !tournamentLoadError &&
-            availableTournaments.length === 0 && (
-              <div className="empty-state" role="status">
-                No published tournaments are available.
-              </div>
-            )}
-
+          ) : (
+            <>
           <section
             className="tournament-info nyx-enter"
             style={{ "--nyx-enter-order": 1 }}
@@ -2157,21 +2174,34 @@ export default function WebMatches() {
                 Updates automatically
               </span>
             </div>
-            {liveMatchesError && (
-              <p role="alert" style={{ color: "#b91c1c", fontSize: "13px" }}>
-                {liveMatchesError}
-              </p>
-            )}
             {liveMatchesLoading && liveMatches.length === 0 ? (
               <NyxLoading label="Loading live matches..." size={100} />
+            ) : liveMatchesError && liveMatches.length === 0 ? (
+              <PublicErrorState
+                compact
+                className="nyx-inline-error nyx-live-error"
+                title="Live scores couldn't refresh"
+                description={liveMatchesError}
+                retryLabel="Refresh live scores"
+                onRetry={() => setLiveReloadKey((key) => key + 1)}
+              />
             ) : liveMatches.length === 0 ? (
               <p role="status" style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
-                {liveMatchesError
-                  ? "Live matches could not be refreshed."
-                  : "There are no live matches right now."}
+                There are no live matches right now.
               </p>
             ) : (
-              <div style={{ display: "grid", gap: "12px" }}>
+              <>
+                {liveMatchesError && (
+                  <PublicErrorState
+                    compact
+                    className="nyx-inline-error nyx-live-error"
+                    title="Some live scores couldn't refresh"
+                    description={liveMatchesError}
+                    retryLabel="Refresh live scores"
+                    onRetry={() => setLiveReloadKey((key) => key + 1)}
+                  />
+                )}
+                <div style={{ display: "grid", gap: "12px" }}>
                 {liveMatches.map((record, index) => (
                   <div
                     key={`${record.category.id}-${record.match.id ?? record.match.matchId ?? index}`}
@@ -2194,7 +2224,8 @@ export default function WebMatches() {
                     />
                   </div>
                 ))}
-              </div>
+                </div>
+              </>
             )}
           </section>
 
@@ -2231,9 +2262,14 @@ export default function WebMatches() {
                 size={150}
               />
             ) : drawLoadError ? (
-              <p role="alert" style={{ color: "#b91c1c", fontSize: "13px" }}>
-                Unable to load match results and schedules: {drawLoadError}
-              </p>
+              <PublicErrorState
+                compact
+                className="nyx-inline-error"
+                title="Match results couldn't load"
+                description={drawLoadError}
+                retryLabel="Reload match results"
+                onRetry={() => setDrawReloadKey((key) => key + 1)}
+              />
             ) : publicMatchRows.length === 0 ? (
               <p role="status" style={{ color: "#64748b", fontSize: "13px" }}>
                 No published matches are available for this category yet.
@@ -2335,6 +2371,8 @@ export default function WebMatches() {
               </div>
             )}
           </section>
+            </>
+          )}
         </div>
 
         {notice && (
@@ -2352,6 +2390,7 @@ export default function WebMatches() {
             draw={publishedDraw}
             loading={drawLoading}
             loadError={drawLoadError}
+            onRetry={() => setDrawReloadKey((key) => key + 1)}
           />
         )}
       </main>

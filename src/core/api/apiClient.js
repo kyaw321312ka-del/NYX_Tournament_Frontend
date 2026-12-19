@@ -5,6 +5,47 @@ import {
 } from "../../features/auth/utils/session";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
+const NETWORK_ERROR_MESSAGE =
+  "We couldn't reach the NYX service. Check your internet connection and try again.";
+const TIMEOUT_ERROR_MESSAGE =
+  "The NYX service took too long to respond. Please try again.";
+const INVALID_RESPONSE_MESSAGE =
+  "The NYX service returned an unexpected response. Please try again in a moment.";
+
+function createApiError(message, { code = "REQUEST_FAILED", status, cause } = {}) {
+  const error = new Error(message);
+  error.name = "ApiError";
+  error.code = code;
+  if (status !== undefined) error.status = status;
+  if (cause !== undefined) error.cause = cause;
+  return error;
+}
+
+function toRequestError(error) {
+  if (error?.name === "AbortError") {
+    return createApiError(TIMEOUT_ERROR_MESSAGE, {
+      code: "REQUEST_TIMEOUT",
+      cause: error,
+    });
+  }
+  return createApiError(NETWORK_ERROR_MESSAGE, {
+    code: "NETWORK_ERROR",
+    cause: error,
+  });
+}
+
+function getHttpErrorMessage(status) {
+  if (status >= 500) {
+    return "The NYX service is having trouble right now. Please try again in a moment.";
+  }
+  if (status === 404) {
+    return "We couldn't find the information you were looking for.";
+  }
+  if (status === 429) {
+    return "There have been too many requests. Please wait a moment and try again.";
+  }
+  return "Something went wrong while loading this information. Please try again.";
+}
 
 export function resolveApiAssetUrl(assetPath) {
   if (!assetPath) {
@@ -42,7 +83,12 @@ export async function apiAssetRequest(assetPath) {
     throw new Error("Protected asset URL must use the API host.");
   }
 
-  const response = await fetch(assetUrl, { headers });
+  let response;
+  try {
+    response = await fetch(assetUrl, { headers });
+  } catch (error) {
+    throw toRequestError(error);
+  }
   if (response.status === 401) {
     clearSession();
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
@@ -59,7 +105,10 @@ export async function apiRequest(
   { authenticated = true, headers: requestHeaders, ...options } = {},
 ) {
   if (!API_BASE_URL) {
-    throw new Error("Set VITE_API_BASE_URL in the build environment.");
+    throw createApiError(
+      "The NYX service isn't available right now. Please try again shortly.",
+      { code: "CONFIGURATION_ERROR" },
+    );
   }
 
   const headers = new Headers(requestHeaders);
@@ -76,27 +125,65 @@ export async function apiRequest(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}/${path.replace(/^\/+/, "")}`, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/${path.replace(/^\/+/, "")}`, {
+      ...options,
+      headers,
+    });
+  } catch (error) {
+    throw toRequestError(error);
+  }
 
   if (response.status === 401) {
     clearSession();
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
 
-  const responseText = await response.text();
-  const data = responseText ? JSON.parse(responseText) : null;
+  let responseText;
+  try {
+    responseText = await response.text();
+  } catch (error) {
+    throw toRequestError(error);
+  }
+
+  let data = null;
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch (error) {
+      if (!response.ok) {
+        throw createApiError(getHttpErrorMessage(response.status), {
+          code: "HTTP_ERROR",
+          status: response.status,
+          cause: error,
+        });
+      }
+      throw createApiError(INVALID_RESPONSE_MESSAGE, {
+        code: "INVALID_RESPONSE",
+        status: response.status,
+        cause: error,
+      });
+    }
+  }
 
   if (!response.ok) {
-    const message =
+    const serverMessage =
       (typeof data?.message === "string" && data.message) ||
-      (typeof data?.error === "string" && data.error) ||
-      `Request failed (${response.status}).`;
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
+      (typeof data?.error === "string" && data.error);
+    const isTechnicalNetworkMessage =
+      typeof serverMessage === "string" &&
+      /failed to fetch|networkerror|load failed|fetch failed/i.test(
+        serverMessage,
+      );
+    const message =
+      !isTechnicalNetworkMessage && serverMessage
+        ? serverMessage
+        : getHttpErrorMessage(response.status);
+    throw createApiError(message, {
+      code: "HTTP_ERROR",
+      status: response.status,
+    });
   }
 
   return data;

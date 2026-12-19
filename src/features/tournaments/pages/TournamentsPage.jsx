@@ -14,6 +14,7 @@ import {
 } from "@mui/icons-material";
 import { getTournaments } from "../api/tournamentApi";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
+import PublicErrorState from "../../../core/components/PublicErrorState";
 
 const PAGE_SIZE = 20;
 
@@ -73,6 +74,7 @@ function Tournaments() {
   const [view, setView] = useState("grid");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,6 +96,7 @@ function Tournaments() {
         );
       } catch (error) {
         if (!cancelled) {
+          setTournaments([]);
           setLoadError(
             error instanceof Error
               ? error.message
@@ -109,7 +112,7 @@ function Tournaments() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const categories = useMemo(
     () => [
@@ -1066,25 +1069,11 @@ function Tournaments() {
             <span className="tournament-results-count">
               {loading
                 ? "Loading tournaments..."
-                : `${filteredTournaments.length} tournaments found`}
+                : loadError
+                  ? "Tournaments are temporarily unavailable"
+                  : `${filteredTournaments.length} tournaments found`}
             </span>
           </div>
-
-          {loadError && (
-            <p
-              role="alert"
-              style={{
-                margin: "0 0 20px",
-                padding: "12px 16px",
-                color: "#b91c1c",
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                borderRadius: "8px",
-              }}
-            >
-              Unable to load tournaments: {loadError}
-            </p>
-          )}
 
           {loading ? (
             <section
@@ -1123,6 +1112,13 @@ function Tournaments() {
                 ),
               )}
             </section>
+          ) : loadError ? (
+            <PublicErrorState
+              title="Tournaments couldn't load"
+              description={loadError}
+              retryLabel="Reload tournaments"
+              onRetry={() => setReloadKey((key) => key + 1)}
+            />
           ) : filteredTournaments.length === 0 ? (
             <section
               key="tournament-empty"
@@ -1132,28 +1128,22 @@ function Tournaments() {
                 <Search />
               </div>
 
-              <h2 className="tournament-empty-title">
-                {loadError ? "Tournament list unavailable" : "No tournaments found"}
-              </h2>
+              <h2 className="tournament-empty-title">No tournaments found</h2>
 
               <p className="tournament-empty-description">
-                {loadError
-                  ? "Please check your connection and try again later."
-                  : "Try changing your search or filter options."}
+                Try changing your search or filter options.
               </p>
 
-              {!loadError && (
-                <button
-                  className="tournament-reset-button"
-                  onClick={() => {
-                    setSearch("");
-                    setStatus("All Statuses");
-                    setCategory("All Categories");
-                  }}
-                >
-                  Reset Filters
-                </button>
-              )}
+              <button
+                className="tournament-reset-button"
+                onClick={() => {
+                  setSearch("");
+                  setStatus("All Statuses");
+                  setCategory("All Categories");
+                }}
+              >
+                Reset Filters
+              </button>
             </section>
           ) : view === "grid" ? (
             <section

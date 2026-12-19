@@ -11,6 +11,7 @@ import BracketsSchedule from "../../draws/pages/BracketsPage";
 import { getTournament } from "../api/tournamentApi";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 import NyxLoading from "../../../core/components/NyxLoading";
+import PublicErrorState from "../../../core/components/PublicErrorState";
 
 function formatTournamentDate(date) {
   if (!date) return "Date not set";
@@ -64,6 +65,7 @@ export default function TournamentDetails() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +78,7 @@ export default function TournamentDetails() {
         if (!cancelled) setTournament(mapTournamentDetails(data));
       } catch (error) {
         if (!cancelled) {
+          setTournament(null);
           setLoadError(
             error instanceof Error
               ? error.message
@@ -91,48 +94,39 @@ export default function TournamentDetails() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, reloadKey]);
 
   const handleEnroll = () => {
     navigate(`/register`, { state: { tournament } });
   };
 
-  if (loading || loadError || !tournament) {
+  if (loading) {
     return (
-      <main
-        style={{
-          minHeight: "60vh",
-          display: "grid",
-          placeContent: "center",
-          justifyItems: "center",
-          gap: "14px",
-          padding: "24px",
-          color: loadError ? "#b91c1c" : "#596170",
-          textAlign: "center",
-        }}
-      >
-        {loading ? (
-          <NyxLoading label="Loading tournament details..." fullPage />
-        ) : (
-          <>
-            <p role="alert">
-              Unable to load tournament details: {loadError}
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate("/tournaments")}
-              style={{
-                padding: "10px 16px",
-                border: "1px solid #cbd5e1",
-                borderRadius: "8px",
-                background: "#fff",
-                cursor: "pointer",
-              }}
-            >
-              Back to Tournaments
-            </button>
-          </>
-        )}
+      <main className="nyx-public-detail nyx-detail-loading">
+        <NyxLoading label="Loading tournament details..." fullPage />
+      </main>
+    );
+  }
+
+  if (loadError || !tournament) {
+    return (
+      <main className="nyx-public-detail nyx-detail-error">
+        <PublicErrorState
+          title="Tournament details couldn't load"
+          description={
+            loadError ||
+            "We couldn't find this tournament. It may have been removed or isn't published yet."
+          }
+          retryLabel="Try again"
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
+        <button
+          type="button"
+          className="nyx-error-secondary"
+          onClick={() => navigate("/tournaments")}
+        >
+          Back to tournaments
+        </button>
       </main>
     );
   }

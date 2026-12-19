@@ -17,6 +17,7 @@ import {
 import { getTournaments } from "../api/tournamentApi";
 import NyxLoading from "../../../core/components/NyxLoading";
 import PublicReveal from "../../../core/components/PublicReveal";
+import PublicErrorState from "../../../core/components/PublicErrorState";
 import usePrefersReducedMotion from "../../../core/hooks/usePrefersReducedMotion";
 import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 
@@ -109,6 +110,7 @@ export default function Home() {
   const [activeTournament, setActiveTournament] = useState(0);
   const [slideshowPlaying, setSlideshowPlaying] = useState(true);
   const [carouselHovered, setCarouselHovered] = useState(false);
+  const [tournamentReloadKey, setTournamentReloadKey] = useState(0);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
@@ -157,6 +159,8 @@ export default function Home() {
         setActiveTournament(0);
       } catch (error) {
         if (!cancelled) {
+          setTournaments([]);
+          setActiveTournament(0);
           setTournamentLoadError(
             error instanceof Error
               ? error.message
@@ -172,7 +176,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tournamentReloadKey]);
 
   // Advance the featured tournament carousel unless it is paused or hovered.
   useEffect(() => {
@@ -426,16 +430,20 @@ export default function Home() {
               </div>
             </div>
           </section>
+        ) : tournamentLoadError ? (
+          <PublicErrorState
+            id="nyx-tournament"
+            className="nyx-home-error"
+            title="Featured tournaments couldn't load"
+            description={tournamentLoadError}
+            retryLabel="Reload tournaments"
+            onRetry={() => setTournamentReloadKey((key) => key + 1)}
+          />
         ) : (
           <section className="nyx-feature-card" id="nyx-tournament">
             <span className="nyx-label">FEATURED EVENT</span>
-            <p
-              role={tournamentLoadError ? "alert" : "status"}
-              className="nyx-feature-description"
-            >
-              {tournamentLoadError
-                ? `Unable to load published tournaments: ${tournamentLoadError}`
-                : "There are no published tournaments to feature yet."}
+            <p role="status" className="nyx-feature-description">
+              There are no published tournaments to feature yet.
             </p>
             <button
               className="nyx-button nyx-button-red"

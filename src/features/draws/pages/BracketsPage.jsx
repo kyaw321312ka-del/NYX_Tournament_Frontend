@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getPublicCategoryDraw } from "../../matches/api/matchesApi";
 import NyxLoading from "../../../core/components/NyxLoading";
+import PublicErrorState from "../../../core/components/PublicErrorState";
 
 const cardStyle = {
   background: "#fff",
@@ -270,16 +271,14 @@ export default function BracketsSchedule({ tournament }) {
         <NyxLoading label="Loading published matches..." />
       )}
       {error && (
-        <div role="alert" style={{ ...cardStyle, color: "#b91c1c" }}>
-          Unable to load tournament matches: {error}
-          <button
-            type="button"
-            onClick={() => setReloadKey((key) => key + 1)}
-            style={{ marginLeft: "10px", cursor: "pointer" }}
-          >
-            Retry
-          </button>
-        </div>
+        <PublicErrorState
+          compact
+          className="nyx-inline-error"
+          title="Tournament matches couldn't load"
+          description={error}
+          retryLabel="Reload matches"
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       )}
       {!loading && !error && categories.length === 0 && (
         <p role="status" style={{ ...cardStyle, color: "#64748b" }}>

@@ -6,26 +6,34 @@ import EmailIcon from "@mui/icons-material/Email";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import LogoImg from "../assets/hero.png";
 import { getContactSupport } from "../features/payments/api/contactSupportApi";
+import PublicErrorState from "../core/components/PublicErrorState";
 
 export default function Footer() {
   const [contactSupport, setContactSupport] = useState(null);
   const [contactSupportError, setContactSupportError] = useState("");
+  const [contactSupportLoading, setContactSupportLoading] = useState(true);
+  const [contactReloadKey, setContactReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadContactSupport() {
+      setContactSupportLoading(true);
+      setContactSupportError("");
       try {
         const result = await getContactSupport();
         if (!cancelled) setContactSupport(result);
       } catch (error) {
         if (!cancelled) {
+          setContactSupport(null);
           setContactSupportError(
             error instanceof Error
               ? error.message
               : "Unable to load contact support information.",
           );
         }
+      } finally {
+        if (!cancelled) setContactSupportLoading(false);
       }
     }
 
@@ -33,12 +41,9 @@ export default function Footer() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [contactReloadKey]);
 
-  const contactValue = (value) =>
-    contactSupportError
-      ? "Contact details unavailable"
-      : value || "Not provided";
+  const contactValue = (value) => value || "Not provided";
 
   return (
     <>
@@ -141,61 +146,79 @@ export default function Footer() {
             >
               Contact & Support
             </h4>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "12.5px",
-              }}
-            >
-              <PhoneIcon style={{ fontSize: 16, color: "#ff3366" }} />
-              <span>{contactValue(contactSupport?.phone)}</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "12.5px",
-              }}
-            >
-              <LanguageIcon style={{ fontSize: 16, color: "#ff3366" }} />
-              <span>{contactValue(contactSupport?.website)}</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "12.5px",
-              }}
-            >
-              <EmailIcon style={{ fontSize: 16, color: "#ff3366" }} />
-              <span>{contactValue(contactSupport?.email)}</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "8px",
-                fontSize: "12.5px",
-              }}
-            >
-              <LocationOnIcon
-                style={{
-                  fontSize: 16,
-                  color: "#ff3366",
-                  marginTop: "2px",
-                  flexShrink: 0,
-                }}
+            {contactSupportLoading ? (
+              <div
+                className="nyx-footer-contact-skeleton"
+                role="status"
+                aria-label="Loading contact details"
+              >
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+            ) : contactSupportError ? (
+              <PublicErrorState
+                compact
+                title="Contact details are temporarily unavailable"
+                description={contactSupportError}
+                retryLabel="Retry contact details"
+                onRetry={() => setContactReloadKey((key) => key + 1)}
               />
-              <span>{contactValue(contactSupport?.address)}</span>
-            </div>
-            {contactSupportError && (
-              <span role="alert" style={{ fontSize: "11px", color: "#fca5a5" }}>
-                {contactSupportError}
-              </span>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <PhoneIcon style={{ fontSize: 16, color: "#ff3366" }} />
+                  <span>{contactValue(contactSupport?.phone)}</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <LanguageIcon style={{ fontSize: 16, color: "#ff3366" }} />
+                  <span>{contactValue(contactSupport?.website)}</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <EmailIcon style={{ fontSize: 16, color: "#ff3366" }} />
+                  <span>{contactValue(contactSupport?.email)}</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "8px",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <LocationOnIcon
+                    style={{
+                      fontSize: 16,
+                      color: "#ff3366",
+                      marginTop: "2px",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span>{contactValue(contactSupport?.address)}</span>
+                </div>
+              </>
             )}
           </div>
 
