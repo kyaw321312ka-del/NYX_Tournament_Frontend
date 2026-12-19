@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { FormatListNumberedOutlined } from "@mui/icons-material";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getAgeGroupLabel } from "../utils/ageGroup";
+import { getPlayerCategoryIneligibility } from "../utils/playerCategoryEligibility";
 
 function formatEntryFee(value) {
   if (value == null || value === "") return "Not specified";
@@ -75,6 +76,11 @@ export default function Events({ tournament }) {
       ? `${category.seedCount} Seeded Positions`
       : "",
     pairingType: category.pairingType || "",
+    ineligibilityReason: getPlayerCategoryIneligibility(
+      category,
+      session?.user,
+    ),
+    sourceCategory: category,
     entryStatus:
       category.entryStatus === "closed"
         ? "Enrollment Closed"
@@ -86,8 +92,10 @@ export default function Events({ tournament }) {
   }));
 
   const handleEnrollClick = (category) => {
-    if (!isPlayer) return;
-    navigate("/enroll", { state: { tournament, category } });
+    if (!isPlayer || category.ineligibilityReason) return;
+    navigate("/enroll", {
+      state: { tournament, category: category.sourceCategory },
+    });
   };
 
   return (
@@ -496,17 +504,21 @@ export default function Events({ tournament }) {
             >
               <button
                 onClick={() => handleEnrollClick(cat)}
-                disabled={cat.isClosed || !isPlayer}
+                disabled={
+                  cat.isClosed || !isPlayer || Boolean(cat.ineligibilityReason)
+                }
                 title={
                   !isAuthenticated
                     ? "Log in to enroll in this event."
                     : !isPlayer
                       ? "Tournament enrollment is available to player accounts only."
-                    : undefined
+                      : cat.ineligibilityReason || undefined
                 }
                 style={{
                   background:
-                    cat.isClosed || !isPlayer ? "#9ca3af" : "#ae1236",
+                    cat.isClosed || !isPlayer || cat.ineligibilityReason
+                      ? "#9ca3af"
+                      : "#ae1236",
                   color: "#fff",
                   border: "none",
                   padding: "12px 24px",
@@ -514,7 +526,7 @@ export default function Events({ tournament }) {
                   fontSize: "14px",
                   fontWeight: "800",
                   cursor:
-                    cat.isClosed || !isPlayer
+                    cat.isClosed || !isPlayer || cat.ineligibilityReason
                       ? "not-allowed"
                       : "pointer",
                   boxShadow: "0 3px 12px rgba(174, 18, 54, 0.25)",
@@ -527,8 +539,22 @@ export default function Events({ tournament }) {
                     ? "Log in to Enroll"
                     : !isPlayer
                       ? "Players Only"
-                    : cat.btnText}
+                      : cat.ineligibilityReason
+                        ? "Not Eligible"
+                        : cat.btnText}
               </button>
+              {isPlayer && cat.ineligibilityReason && (
+                <span
+                  role="status"
+                  style={{
+                    color: "#b91c1c",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                  }}
+                >
+                  {cat.ineligibilityReason}
+                </span>
+              )}
             </div>
           </div>
         ))}
