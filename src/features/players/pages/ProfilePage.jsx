@@ -24,6 +24,7 @@ import {
 } from "../../../core/api/apiClient";
 import { getTournamentCategories } from "../../tournaments/api/tournamentApi";
 import { getAgeGroupLabel } from "../../tournaments/utils/ageGroup";
+import { calculateAge } from "../utils/calculateAge";
 import { updateCurrentUser } from "../../auth/api/authApi";
 import {
   getMyRegistrationHistory,
@@ -145,6 +146,7 @@ export default function Profile() {
   const [frontIdFile, setFrontIdFile] = useState(null);
   const [backIdFile, setBackIdFile] = useState(null);
   const [birthday, setBirthday] = useState(user?.birthday?.slice(0, 10) || "");
+  const age = Number.isInteger(user?.age) ? user.age : calculateAge(birthday);
 
   const [showImageMenu, setShowImageMenu] = useState(false);
   const [message, setMessage] = useState("");
@@ -1247,6 +1249,38 @@ export default function Profile() {
                   boxSizing: "border-box",
                 }}
               />
+            </div>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "11.5px",
+                  fontWeight: "800",
+                  color: "#334155",
+                  marginBottom: "5px",
+                }}
+              >
+                Age
+              </label>
+              <div
+                aria-live="polite"
+                style={{
+                  width: "100%",
+                  minHeight: "42px",
+                  padding: "11px 12px",
+                  borderRadius: "10px",
+                  border: "1px solid #cbd5e1",
+                  background: isEditing ? "#f8fafc" : "#fff",
+                  color: Number.isInteger(age) ? "#172033" : "#64748b",
+                  fontSize: "13.5px",
+                  fontWeight: "700",
+                  boxSizing: "border-box",
+                }}
+              >
+                {Number.isInteger(age)
+                  ? `${age} years`
+                  : "Set your birthday to show your age"}
+              </div>
             </div>
             <div>
               <label
