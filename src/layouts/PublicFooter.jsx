@@ -242,6 +242,12 @@ export default function Footer() {
             >
               NYX Association
             </h4>
+            <span style={{ fontSize: "12px", color: "#cbd5e1", lineHeight: 1.7 }}>
+              MSH Team 3 မှ နည်းပညာပိုင်းအတွက် ဂုဏ်ယူစွာဖြင့် ကူညီ ဖန်တီးပေးထားပါသည်။
+            </span>
+            <span style={{ fontSize: "12px", color: "#64748b" }}>
+              Magway Software House 09777275950
+            </span>
             <span style={{ fontSize: "12px", color: "#64748b" }}>
               © 2026 NYX Badminton. All rights reserved.
             </span>
