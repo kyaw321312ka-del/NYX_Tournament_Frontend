@@ -36,6 +36,7 @@ function mapAdminPlayer(player) {
     userId: player.id,
     name: player.athleteName,
     gender: normalizeGender(player.gender ?? player.profile?.gender),
+    age: Number.isInteger(player.age) ? player.age : null,
     team: player.teamClub || "—",
     email: player.contactEmail,
     phone: player.phoneNumber || "—",
@@ -198,11 +199,12 @@ export default function PlayersPage() {
     const csvValue = (value) =>
       `"${String(value ?? "").replace(/"/g, '""')}"`;
     const headers =
-      "Player ID,Athlete Name,Team/Club,Contact Email,Phone Number,Stats & Points,Status\n";
+      "Player ID,Athlete Name,Age,Team/Club,Contact Email,Phone Number,Stats & Points,Status\n";
     const rows = filteredPlayers.map((player) =>
       [
         player.playerId,
         player.name,
+        player.age ?? "—",
         player.team,
         player.email,
         player.phone,
@@ -455,6 +457,7 @@ export default function PlayersPage() {
             >
               <th style={{ padding: "14px 20px" }}>Player ID</th>
               <th style={{ padding: "14px 20px" }}>Athlete Name</th>
+              <th style={{ padding: "14px 20px" }}>Age</th>
               <th style={{ padding: "14px 20px" }}>Team / Club</th>
               <th style={{ padding: "14px 20px" }}>Contact Email</th>
               <th style={{ padding: "14px 20px" }}>Phone Number</th>
@@ -469,7 +472,7 @@ export default function PlayersPage() {
             {isLoading ? (
               <tr>
                 <td
-                  colSpan="8"
+                  colSpan="9"
                   role="status"
                   style={{ padding: "24px", textAlign: "center" }}
                 >
@@ -479,7 +482,7 @@ export default function PlayersPage() {
             ) : loadError ? (
               <tr>
                 <td
-                  colSpan="8"
+                  colSpan="9"
                   role="alert"
                   style={{
                     padding: "24px",
@@ -499,7 +502,7 @@ export default function PlayersPage() {
             ) : filteredPlayers.length === 0 ? (
               <tr>
                 <td
-                  colSpan="8"
+                  colSpan="9"
                   style={{
                     padding: "24px",
                     textAlign: "center",
@@ -569,6 +572,9 @@ export default function PlayersPage() {
                       }}
                     >
                       {player.name}
+                    </td>
+                    <td style={{ padding: "14px 20px", color: "#334155" }}>
+                      {player.age == null ? "—" : player.age}
                     </td>
                     <td style={{ padding: "14px 20px", color: "#64748b" }}>
                       {player.team}
