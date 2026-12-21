@@ -21,6 +21,11 @@ function normalizeGender(value) {
   return "";
 }
 
+function normalizePlayerStatus(value) {
+  const status = String(value ?? "").trim().toLowerCase();
+  return status === "approved" ? "active" : status;
+}
+
 function mapAdminPlayer(player) {
   const points = Number(player.points);
   const playerId = player.playerId || `#NYX-${player.id}`;
@@ -35,7 +40,7 @@ function mapAdminPlayer(player) {
     email: player.contactEmail,
     phone: player.phoneNumber || "—",
     stats: `${(Number.isFinite(points) ? points : 0).toLocaleString()} PTS`,
-    status: player.status || "Unknown",
+    status: normalizePlayerStatus(player.status) || "unknown",
   };
 }
 
@@ -59,7 +64,9 @@ export default function PlayersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const requestPage =
-    debouncedSearchQuery || genderFilter !== "all" ? 1 : currentPage;
+    debouncedSearchQuery || genderFilter !== "all" || statusFilter !== "All Players"
+      ? 1
+      : currentPage;
 
   useEffect(() => {
     const timeoutId = window.setTimeout(
@@ -79,7 +86,11 @@ export default function PlayersPage() {
         const searchTerm = debouncedSearchQuery.toLowerCase();
         let result;
         let playerRecords;
-        if (searchTerm || genderFilter !== "all") {
+        if (
+          searchTerm ||
+          genderFilter !== "all" ||
+          statusFilter !== "All Players"
+        ) {
           const firstPage = await getAdminPlayers({ page: 1, pageSize: 100 });
           const responsePageSize =
             Number(firstPage.pagination.pageSize) ||
@@ -147,6 +158,7 @@ export default function PlayersPage() {
     genderFilter,
     reloadKey,
     requestPage,
+    statusFilter,
   ]);
 
   const filteredPlayers = players.filter((p) => {
@@ -159,7 +171,8 @@ export default function PlayersPage() {
 
     const matchesStatus =
       statusFilter === "All Players" ||
-      p.status.toLowerCase() === statusFilter.toLowerCase();
+      normalizePlayerStatus(p.status) ===
+        normalizePlayerStatus(statusFilter);
     const matchesGender =
       genderFilter === "all" ||
       (genderFilter === "unspecified" ? !p.gender : p.gender === genderFilter);
@@ -168,7 +181,9 @@ export default function PlayersPage() {
   });
 
   const isFilteringAllPages =
-    Boolean(debouncedSearchQuery) || genderFilter !== "all";
+    Boolean(debouncedSearchQuery) ||
+    genderFilter !== "all" ||
+    statusFilter !== "All Players";
   const totalPages = isFilteringAllPages
     ? Math.max(1, Math.ceil(filteredPlayers.length / PAGE_SIZE))
     : pagination.pageCount;
@@ -516,7 +531,7 @@ export default function PlayersPage() {
               </tr>
             ) : (
               visiblePlayers.map((player) => {
-                const normalizedStatus = player.status.toLowerCase();
+                const normalizedStatus = normalizePlayerStatus(player.status);
                 const statusColors =
                   normalizedStatus === "active" ||
                   normalizedStatus === "approved"
