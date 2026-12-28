@@ -5,6 +5,7 @@ import {
   AccountTreeRounded,
   CloseRounded,
   KeyboardArrowDownRounded,
+  ScoreboardRounded,
 } from "@mui/icons-material";
 import { getPublicCategoryDraw } from "../api/matchesApi";
 import { getTournaments } from "../../tournaments/api/tournamentApi";
@@ -13,6 +14,10 @@ import MatchScheduleCard from "../components/MatchScheduleCard";
 import { flattenDrawMatches, isMatchLive } from "../utils/matchStatus";
 import NyxLoading from "../../../core/components/NyxLoading";
 import PublicErrorState from "../../../core/components/PublicErrorState";
+import {
+  PageHero,
+  PUBLIC_PAGE_CSS,
+} from "../../../core/components/PublicPageKit";
 
 const PUBLIC_BRACKET_COLUMN_WIDTH = 250;
 const PUBLIC_BRACKET_COLUMN_GAP = 32;
@@ -924,6 +929,758 @@ function BracketModal({
   );
 }
 
+const MATCHES_CSS = `
+.nyx-matches-page .m-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.nyx-matches-page .m-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.nyx-matches-page .tourney-dropdown-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.nyx-matches-page .tournament-select-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px 0 16px;
+  border: 1px solid #e1e7f0;
+  border-radius: 12px;
+  background: #f7f9fc;
+  color: #172131;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.nyx-matches-page .tournament-select-custom:hover,
+.nyx-matches-page .tournament-select-custom.control-active {
+  border-color: #f0b9c5;
+  background: #ffffff;
+}
+
+.nyx-matches-page .tournament-select-custom:focus-visible {
+  outline: 3px solid rgba(230, 57, 80, 0.3);
+  outline-offset: 2px;
+}
+
+.nyx-matches-page .tournament-select-custom > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nyx-matches-page .tournament-select-custom > span svg {
+  flex-shrink: 0;
+  color: #e63950 !important;
+}
+
+.nyx-matches-page .tournament-select-custom > svg {
+  flex-shrink: 0;
+  color: #758196;
+}
+
+.nyx-matches-page .tourney-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 70;
+  min-width: 240px;
+  padding: 8px;
+  border: 1px solid #e8ecf2;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 22px 50px -18px rgba(15, 23, 42, 0.35);
+  transform-origin: top left;
+}
+
+.nyx-matches-page .tourney-option {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #354052;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.nyx-matches-page .tourney-option:hover,
+.nyx-matches-page .tourney-option-active {
+  background: #fff0f3;
+  color: #c11f3b;
+}
+
+.nyx-matches-page .bracket-button {
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+.nyx-matches-page .category-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nyx-matches-page .category-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nyx-matches-page .category-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 52px;
+  padding: 8px 15px 8px 10px;
+  border: 1px solid #e4e9f1;
+  border-radius: 15px;
+  background: #ffffff;
+  color: #4b586d;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -22px rgba(15, 23, 42, 0.4);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nyx-matches-page .category-code {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: #f1f4f9;
+  color: #5a667a;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.nyx-matches-page .category-tab-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nyx-matches-page .category-full {
+  color: #172131;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.nyx-matches-page .category-age-group {
+  color: #8792a5;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.nyx-matches-page .category-tab:hover {
+  border-color: #f0b9c5;
+  background: #fffafb;
+}
+
+.nyx-matches-page .category-tab-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ff4d6d 0%, #e2274b 100%);
+  box-shadow: 0 14px 28px -16px rgba(230, 57, 80, 0.85);
+}
+
+.nyx-matches-page .category-tab-active .category-code {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.nyx-matches-page .category-tab-active .category-full {
+  color: #ffffff;
+}
+
+.nyx-matches-page .category-tab-active .category-age-group {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.nyx-matches-page .m-info-card {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 20px 24px 20px 28px;
+  border: 1px solid #e8ecf2;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 20px 46px -36px rgba(15, 23, 42, 0.4);
+}
+
+.nyx-matches-page .info-copy {
+  min-width: 0;
+}
+
+.nyx-matches-page .info-heading-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nyx-matches-page .tournament-title {
+  margin: 0 0 6px;
+  color: #172131;
+  font-family: "Outfit", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+}
+
+.nyx-matches-page .tournament-description {
+  margin: 0;
+  color: #647084;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.nyx-matches-page .m-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.nyx-matches-page .m-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e8ecf2;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 20px 46px -36px rgba(15, 23, 42, 0.4);
+}
+
+.nyx-matches-page .m-live-panel {
+  border-color: #f8d4dc;
+}
+
+.nyx-matches-page .m-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.nyx-matches-page .m-panel-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.nyx-matches-page .nyx-live-ping {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #e63950;
+  box-shadow: 0 0 0 4px rgba(230, 57, 80, 0.16);
+}
+
+.nyx-matches-page .m-panel-title {
+  margin: 0;
+  color: #172131;
+  font-family: "Outfit", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.nyx-matches-page .m-panel-title-icon {
+  flex-shrink: 0;
+  color: #e63950;
+  font-size: 21px !important;
+}
+
+.nyx-matches-page .m-panel-sub {
+  margin: 4px 0 0;
+  color: #647084;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nyx-matches-page .m-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #f6d9df;
+  border-radius: 999px;
+  background: #fff0f3;
+  color: #c11f3b;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nyx-matches-page .m-auto-pill::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e63950;
+  content: "";
+}
+
+.nyx-matches-page .m-live-list {
+  display: grid;
+  gap: 12px;
+}
+
+.nyx-matches-page .m-live-item {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nyx-matches-page .m-live-label {
+  color: #4b586d;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  line-height: 1.4;
+}
+
+.nyx-matches-page .nyx-match-card {
+  padding: 14px !important;
+  border: 1px solid #e4e9f1 !important;
+  border-radius: 14px !important;
+  background: #fbfcfe !important;
+}
+
+.nyx-matches-page .m-note {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed #dfe6ef;
+  border-radius: 14px;
+  background: #fafbfd;
+  color: #647084;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.nyx-matches-page .empty-state {
+  padding: 34px 20px;
+  border: 1px dashed #d7dee9;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #647084;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.nyx-matches-page .m-row-list {
+  display: grid;
+  gap: 10px;
+  max-height: min(60vh, 560px);
+  padding-right: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nyx-matches-page .m-row-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nyx-matches-page .m-row-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #dbe2ec;
+}
+
+.nyx-matches-page .m-row {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #e7ecf3;
+  border-radius: 14px;
+  background: #fbfcfe;
+}
+
+.nyx-matches-page .m-row-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 9px;
+  color: #6a768a;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.nyx-matches-page .m-row-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #51607a;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nyx-matches-page .m-row-status.is-live {
+  background: #fde9ee;
+  color: #b31d42;
+}
+
+.nyx-matches-page .m-row-status.is-finished {
+  background: #e7f8f2;
+  color: #087b59;
+}
+
+.nyx-matches-page .m-side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.nyx-matches-page .m-side + .m-side {
+  margin-top: 4px;
+}
+
+.nyx-matches-page .m-side.is-winner {
+  background: #e7f8f2;
+  color: #0f6b52;
+  font-weight: 800;
+}
+
+.nyx-matches-page .m-side-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nyx-matches-page .m-winner-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #c9f1e3;
+  color: #087b59;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.nyx-matches-page .m-row-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed #e6ebf3;
+  color: #5b677c;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.nyx-matches-page .m-row-result {
+  color: #172131;
+  font-weight: 700;
+}
+
+/* ---------- Bracket modal & toast ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(6, 12, 28, 0.66);
+  backdrop-filter: blur(6px);
+  box-sizing: border-box;
+}
+
+.bracket-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: min(980px, 100%);
+  max-height: 88vh;
+  margin: auto;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 40px 90px -30px rgba(3, 8, 20, 0.65);
+  box-sizing: border-box;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e8ecf2;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c11f3b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.modal-title {
+  margin: 5px 0 0;
+  color: #172131;
+  font-family: "Outfit", sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid #e4e9f1;
+  border-radius: 11px;
+  background: #f6f8fc;
+  color: #354052;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.icon-button:hover {
+  border-color: #f2c3ce;
+  background: #fff0f3;
+  color: #c11f3b;
+}
+
+.icon-button svg {
+  font-size: 20px;
+}
+
+.bracket-scroll-area {
+  width: 100%;
+  max-height: calc(85vh - 90px);
+  padding-bottom: 10px;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bracket-grid {
+  display: flex;
+  gap: 16px;
+  min-width: 700px;
+  padding: 4px;
+}
+
+.bracket-round {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 170px;
+  padding: 12px;
+  border: 1px solid #eef0f3;
+  border-radius: 12px;
+  background: #f8f9fb;
+  box-sizing: border-box;
+}
+
+.bracket-round-title {
+  color: #727987;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.bracket-team,
+.bracket-champion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.bracket-team b {
+  color: #ae1236;
+}
+
+.bracket-pending {
+  border-style: dashed;
+  color: #727987;
+}
+
+.bracket-champion {
+  border-color: #faebd7;
+  background: #fffdf4;
+  color: #b8860b;
+}
+
+.toast-message {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid #bfe9dc;
+  border-radius: 12px;
+  background: #eafaf4;
+  color: #087b59;
+  box-shadow: 0 20px 44px -18px rgba(8, 60, 45, 0.35);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.toast-message svg {
+  font-size: 18px;
+}
+
+@media (max-width: 1020px) {
+  .nyx-matches-page .m-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .nyx-matches-page .m-toolbar-left {
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nyx-matches-page .tourney-dropdown-wrap {
+    max-width: none;
+  }
+
+  .nyx-matches-page .bracket-button {
+    width: 100%;
+  }
+
+  .nyx-matches-page .m-panel {
+    padding: 15px;
+    border-radius: 18px;
+  }
+
+  .nyx-matches-page .m-info-card {
+    padding: 16px 16px 16px 22px;
+    border-radius: 18px;
+  }
+
+  .nyx-matches-page .tournament-title {
+    font-size: 20px;
+  }
+
+  .bracket-modal {
+    max-height: 90vh;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .modal-title {
+    font-size: 18px;
+  }
+
+  .toast-message {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nyx-matches-page .category-tab,
+  .nyx-matches-page .tournament-select-custom,
+  .nyx-matches-page .tourney-option,
+  .icon-button {
+    transition: none;
+  }
+}
+`;
+
 export default function WebMatches() {
   const [activeCategory, setActiveCategory] = useState("");
   const [selectedTournamentId, setSelectedTournamentId] = useState("");
@@ -1142,894 +1899,45 @@ export default function WebMatches() {
 
   return (
     <>
-      <style>{`
-        @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap");
-
-        .tournament-page {
-          min-height: 100vh;
-          padding: 24px 16px 48px;
-          background: #f7f8fa;
-          color: #172033;
-          font-family: "DM Sans", "Manrope", sans-serif;
-          font-size: 15px;
-          box-sizing: border-box;
-          width: 100%;
-        }
-
-        .tournament-container {
-          width: 100%;
-          max-width: 1400px;
-          margin: 0 auto;
-          box-sizing: border-box;
-        }
-
-        .topbar {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          margin-bottom: 20px;
-          flex-wrap: wrap;
-          width: 100%;
-        }
-
-        .topbar-actions {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          position: relative;
-          flex-wrap: wrap;
-          width: 100%;
-          justify-content: flex-end;
-        }
-
-        .select-date-button {
-          min-height: 44px;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 0 16px;
-          border: 1px solid #eef0f3;
-          border-radius: 12px;
-          background: #fff;
-          color: #354052;
-          font-size: 13.5px;
-          font-weight: 700;
-          cursor: pointer;
-          box-shadow: 0 3px 12px rgba(20, 30, 50, 0.03);
-          transition: all 0.2s ease;
-          flex: 1;
-          justify-content: center;
-        }
-
-        .select-date-button:hover,
-        .control-active {
-          border-color: #ae1236;
-          color: #ae1236;
-        }
-
-        .date-picker-wrap, .tourney-dropdown-wrap {
-          position: relative;
-          flex: 1;
-          min-width: 180px;
-        }
-
-        /* Fixed Mobile Popover Overflow Issue */
-        .date-popover {
-          position: absolute;
-          z-index: 100;
-          top: calc(100% + 8px);
-          left: 0;
-          right: auto;
-          width: min(280px, 85vw);
-          padding: 16px;
-          border: 1px solid #eef0f3;
-          border-radius: 14px;
-          background: #fff;
-          box-shadow: 0 15px 40px rgba(20, 30, 50, 0.15);
-          box-sizing: border-box;
-        }
-
-        .date-label {
-          display: block;
-          margin-bottom: 8px;
-          color: #596170;
-          font-size: 12px;
-          font-weight: 800;
-        }
-
-        .date-input {
-          width: 100%;
-          padding: 10px 12px;
-          border: 1px solid #dfe3e9;
-          border-radius: 8px;
-          color: #172033;
-          background: #fff;
-          font: inherit;
-          font-size: 14px;
-          box-sizing: border-box;
-        }
-
-        .date-apply {
-          width: 100%;
-          margin-top: 12px;
-          padding: 10px;
-          border: 0;
-          border-radius: 8px;
-          color: #fff;
-          background: #ae1236;
-          font-size: 13px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-
-        .tournament-select-custom {
-          width: 100%;
-          min-height: 44px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          padding: 0 14px;
-          border: 1px solid #eef0f3;
-          border-radius: 12px;
-          background: #fff;
-          box-shadow: 0 3px 12px rgba(20, 30, 50, 0.03);
-          color: #ae1236;
-          cursor: pointer;
-          font-weight: 700;
-          font-size: 13.5px;
-          box-sizing: border-box;
-        }
-
-        .tournament-select-custom span {
-          color: #172033;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
-        .tourney-menu {
-          position: absolute;
-          z-index: 100;
-          top: calc(100% + 8px);
-          left: 0;
-          right: auto;
-          width: min(300px, 90vw);
-          padding: 8px;
-          border: 1px solid #eef0f3;
-          border-radius: 14px;
-          background: #fff;
-          box-shadow: 0 15px 40px rgba(20, 30, 50, 0.15);
-          box-sizing: border-box;
-        }
-
-        .tourney-option {
-          width: 100%;
-          padding: 10px 12px;
-          border: 0;
-          border-radius: 8px;
-          background: transparent;
-          color: #354052;
-          text-align: left;
-          font-weight: 700;
-          font-size: 13px;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .tourney-option:hover, .tourney-option-active {
-          background: #fde9ee;
-          color: #ae1236;
-        }
-
-        .category-tabs {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          margin-bottom: 20px;
-          overflow-x: auto;
-          padding-bottom: 4px;
-          -webkit-overflow-scrolling: touch;
-        }
-
-        .category-tab {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          flex: 0 0 auto;
-          min-height: 40px;
-          padding: 0 14px;
-          border: 1px solid #eef0f3;
-          border-radius: 10px;
-          color: #596170;
-          background: #fff;
-          box-shadow: 0 3px 12px rgba(20, 30, 50, 0.03);
-          cursor: pointer;
-          font: inherit;
-          font-size: 12.5px;
-          font-weight: 700;
-          transition: all 0.2s ease;
-        }
-
-        .category-tab-labels {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 2px;
-        }
-
-        .category-age-group {
-          font-size: 10px;
-          font-weight: 600;
-          opacity: 0.8;
-        }
-
-        .category-tab:hover {
-          border-color: #ae1236;
-          color: #ae1236;
-        }
-
-        .category-tab-active {
-          border-color: #ae1236;
-          color: #fff;
-          background: #ae1236;
-          box-shadow: 0 4px 14px rgba(174, 18, 54, 0.25);
-        }
-
-        .tournament-info {
-          display: flex;
-          position: relative;
-          margin-bottom: 24px;
-          padding: 20px;
-          border: 1px solid #eef0f3;
-          border-left: 5px solid #ae1236;
-          border-radius: 14px;
-          background: #fff;
-          box-shadow: 0 4px 16px rgba(20, 30, 50, 0.04);
-        }
-
-        .info-copy {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .info-heading-row {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-
-        .tournament-title {
-          margin: 0;
-          color: #172033;
-          font-family: "Manrope", sans-serif;
-          font-size: 20px;
-          font-weight: 800;
-        }
-
-        .bracket-button {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          min-height: 38px;
-          padding: 0 14px;
-          border: 1px solid #dfe3e9;
-          border-radius: 10px;
-          color: #354052;
-          background: #f8f9fb;
-          font: inherit;
-          font-size: 12px;
-          font-weight: 700;
-          cursor: pointer;
-          white-space: nowrap;
-        }
-
-        .bracket-button:hover {
-          color: #ae1236;
-          border-color: #ae1236;
-          background: #fff;
-        }
-
-        .tournament-description {
-          max-width: 1000px;
-          margin: 10px 0 0;
-          color: #596170;
-          font-size: 13.5px;
-          line-height: 1.6;
-        }
-
-        .section-block {
-          margin-bottom: 24px;
-        }
-
-        .section-heading-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 12px;
-          flex-wrap: wrap;
-        }
-
-        .section-heading {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          margin: 0;
-          color: #172033;
-          font-size: 16px;
-          font-weight: 800;
-        }
-
-        .live-pulse {
-          width: 9px;
-          height: 9px;
-          border-radius: 50%;
-          background: #ae1236;
-          box-shadow: 0 0 0 4px rgba(174, 18, 54, 0.15);
-          animation: pulse-ring 1.8s infinite;
-        }
-
-        .live-status,
-        .upcoming-status,
-        .verified-status {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          min-height: 30px;
-          padding: 0 10px;
-          border-radius: 999px;
-          font-size: 11px;
-          font-weight: 800;
-          white-space: nowrap;
-        }
-
-        .live-status {
-          color: #ae1236;
-          background: #fde9ee;
-        }
-
-        .upcoming-status {
-          color: #957027;
-          background: #fff4d9;
-        }
-
-        .verified-status {
-          color: #087b59;
-          background: #e4f7ef;
-        }
-
-        .live-list,
-        .schedule-list,
-        .finished-list {
-          display: grid;
-          gap: 14px;
-        }
-
-        .live-card {
-          position: relative;
-          padding: 16px;
-          border: 1px solid #eef0f3;
-          border-left: 4px solid #ae1236;
-          border-radius: 12px;
-          background: #fff;
-          box-shadow: 0 4px 14px rgba(20, 30, 50, 0.04);
-        }
-
-        .live-card-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 12px;
-          flex-wrap: wrap;
-        }
-
-        .match-meta {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-
-        .court-badge,
-        .time-badge {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 22px;
-          padding: 0 8px;
-          border-radius: 6px;
-          color: #fff;
-          background: #172033;
-          font-size: 10.5px;
-          font-weight: 800;
-        }
-
-        .match-meta-text {
-          color: #596170;
-          font-size: 12px;
-          font-weight: 600;
-        }
-
-        .sync-button {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          min-height: 32px;
-          padding: 0 12px;
-          border: 1px solid #172033;
-          border-radius: 8px;
-          color: #fff;
-          background: #172033;
-          font: inherit;
-          font-size: 11px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-
-        .sync-button-active {
-          background: #087b59;
-          border-color: #087b59;
-        }
-
-        .live-score-panel {
-          display: grid;
-          grid-template-columns: minmax(140px, 1.4fr) 30px minmax(80px, 0.7fr) minmax(75px, 0.55fr);
-          align-items: center;
-          gap: 10px;
-          padding: 12px;
-          border-radius: 10px;
-          background: #f8f9fb;
-        }
-
-        .players-column {
-          display: grid;
-          gap: 10px;
-          min-width: 0;
-        }
-
-        .player-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          min-width: 0;
-        }
-
-        .player-dot {
-          color: #ae1236;
-          font-size: 9px !important;
-          flex-shrink: 0;
-        }
-
-        .player-name-wrap {
-          display: flex;
-          align-items: baseline;
-          gap: 6px;
-          flex-wrap: wrap;
-          min-width: 0;
-        }
-
-        .player-name {
-          color: #172033;
-          font-size: 13.5px;
-          font-weight: 800;
-        }
-
-        .player-sub {
-          color: #727987;
-          font-size: 10.5px;
-          font-weight: 700;
-          white-space: nowrap;
-        }
-
-        .racket-mark {
-          display: flex;
-          justify-content: center;
-          color: #727987;
-        }
-
-        .past-sets {
-          display: flex;
-          justify-content: space-around;
-        }
-
-        .set-column {
-          display: grid;
-          justify-items: center;
-          gap: 4px;
-        }
-
-        .set-heading {
-          color: #727987;
-          font-size: 10px;
-          font-weight: 800;
-        }
-
-        .past-score {
-          color: #354052;
-          font-size: 13px;
-          font-weight: 700;
-        }
-
-        .current-set {
-          display: grid;
-          justify-items: center;
-          gap: 2px;
-          padding: 8px;
-          border-radius: 8px;
-          background: #fff;
-          box-shadow: 0 2px 8px rgba(20, 30, 50, 0.05);
-        }
-
-        .current-set-label {
-          color: #ae1236;
-          font-size: 9.5px;
-          font-weight: 900;
-        }
-
-        .current-score {
-          color: #172033;
-          font-size: 18px;
-          font-weight: 800;
-        }
-
-        .schedule-card {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          padding: 16px;
-          border: 1px solid #eef0f3;
-          border-radius: 12px;
-          background: #fff;
-          box-shadow: 0 4px 14px rgba(20, 30, 50, 0.04);
-        }
-
-        .schedule-main {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .schedule-topline {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          margin-bottom: 10px;
-          flex-wrap: wrap;
-        }
-
-        .schedule-location {
-          color: #596170;
-          font-size: 11.5px;
-          font-weight: 700;
-        }
-
-        .schedule-status {
-          margin-left: auto;
-          padding: 3px 8px;
-          border-radius: 6px;
-          color: #596170;
-          background: #f3f4f6;
-          font-size: 10.5px;
-          font-weight: 800;
-        }
-
-        .status-muted {
-          color: #727987;
-        }
-
-        .schedule-category {
-          margin-bottom: 6px;
-          color: #ae1236;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .team-name {
-          color: #172033;
-          font-size: 14.5px;
-          font-weight: 800;
-        }
-
-        .team-code {
-          color: #727987;
-          font-size: 11px;
-          font-weight: 700;
-        }
-
-        .versus {
-          margin: 3px 0;
-          color: #727987;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .finished-card {
-          padding: 16px;
-          border: 1px solid #eef0f3;
-          border-radius: 12px;
-          background: #fff;
-          box-shadow: 0 4px 14px rgba(20, 30, 50, 0.04);
-        }
-
-        .finished-card-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 12px;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-
-        .finished-meta,
-        .match-id {
-          color: #727987;
-          font-size: 11.5px;
-          font-weight: 700;
-        }
-
-        .finished-content {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 12px;
-        }
-
-        .finished-players {
-          display: grid;
-          gap: 8px;
-        }
-
-        .finished-player {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .finished-player-name {
-          font-size: 14.5px;
-          font-weight: 800;
-        }
-
-        .winner-icon {
-          color: #ae1236;
-          font-size: 16px !important;
-        }
-
-        .winner-icon-placeholder {
-          width: 16px;
-        }
-
-        .runner-player .finished-player-name {
-          color: #727987;
-          font-weight: 600;
-        }
-
-        .finished-scores {
-          display: flex;
-          gap: 14px;
-        }
-
-        .finished-set {
-          display: grid;
-          justify-items: center;
-          gap: 3px;
-        }
-
-        .finished-score {
-          color: #727987;
-          font-size: 13px;
-          font-weight: 600;
-        }
-
-        .winner-score {
-          color: #172033;
-          font-size: 16px;
-          font-weight: 900;
-        }
-
-        .empty-state {
-          padding: 24px;
-          text-align: center;
-          color: #727987;
-          background: #fff;
-          border-radius: 12px;
-          border: 1px dashed #eef0f3;
-          font-weight: 700;
-          font-size: 13.5px;
-        }
-
-        .modal-backdrop {
-          position: fixed;
-          inset: 0;
-          z-index: 1000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 12px;
-          background: rgba(11, 18, 32, 0.6);
-          backdrop-filter: blur(4px);
-          box-sizing: border-box;
-        }
-
-        .bracket-modal {
-          width: 100%;
-          max-width: 850px;
-          max-height: 85vh;
-          display: flex;
-          flex-direction: column;
-          padding: 20px;
-          border-radius: 16px;
-          background: #fff;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-          box-sizing: border-box;
-          margin: auto;
-        }
-
-        .bracket-scroll-area {
-          width: 100%;
-          overflow-x: auto;
-          overflow-y: auto;
-          max-height: calc(85vh - 90px);
-          padding-bottom: 10px;
-          -webkit-overflow-scrolling: touch;
-        }
-
-        .bracket-grid {
-          display: flex;
-          gap: 16px;
-          min-width: 720px;
-          padding: 4px;
-        }
-
-        .bracket-round {
-          flex: 1;
-          display: grid;
-          gap: 10px;
-          padding: 12px;
-          border: 1px solid #eef0f3;
-          border-radius: 12px;
-          background: #f8f9fb;
-          min-width: 165px;
-          box-sizing: border-box;
-        }
-
-        .modal-header {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          margin-bottom: 16px;
-          flex-shrink: 0;
-        }
-
-        .eyebrow {
-          color: #ae1236;
-          font-size: 10px;
-          font-weight: 900;
-          letter-spacing: 1px;
-        }
-
-        .modal-title {
-          margin: 4px 0 0;
-          color: #172033;
-          font-size: 18px;
-          font-weight: 800;
-        }
-
-        .icon-button {
-          display: grid;
-          place-items: center;
-          width: 32px;
-          height: 32px;
-          border: 0;
-          border-radius: 8px;
-          background: #f1f3f6;
-          color: #354052;
-          cursor: pointer;
-        }
-
-        .bracket-scroll-area {
-          overflow-x: auto;
-          overflow-y: auto;
-          max-height: calc(90vh - 100px);
-          padding-bottom: 8px;
-          -webkit-overflow-scrolling: touch;
-        }
-
-        .bracket-grid {
-          display: flex;
-          gap: 16px;
-          min-width: 700px;
-        }
-
-        .bracket-round {
-          flex: 1;
-          display: grid;
-          gap: 10px;
-          padding: 12px;
-          border: 1px solid #eef0f3;
-          border-radius: 12px;
-          background: #f8f9fb;
-          min-width: 170px;
-        }
-
-        .bracket-round-title {
-          color: #727987;
-          font-size: 10px;
-          font-weight: 900;
-        }
-
-        .bracket-team,
-        .bracket-champion {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 10px;
-          border: 1px solid #eef0f3;
-          border-radius: 8px;
-          background: #fff;
-          font-size: 12.5px;
-          font-weight: 700;
-        }
-
-        .bracket-team b {
-          color: #ae1236;
-        }
-
-        .bracket-pending {
-          color: #727987;
-          border-style: dashed;
-        }
-
-        .bracket-champion {
-          color: #b8860b;
-          background: #fffdf4;
-          border-color: #faebd7;
-        }
-
-        .toast-message {
-          position: fixed;
-          right: 20px;
-          bottom: 20px;
-          z-index: 1000;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 12px 16px;
-          border-radius: 10px;
-          color: #087b59;
-          background: #e4f7ef;
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-          font-size: 12.5px;
-          font-weight: 700;
-        }
-
-        @keyframes pulse-ring {
-          0%, 100% { box-shadow: 0 0 0 3px rgba(174, 18, 54, 0.1); }
-          50% { box-shadow: 0 0 0 7px rgba(174, 18, 54, 0.2); }
-        }
-
-        @media (max-width: 768px) {
-          .live-score-panel { grid-template-columns: 1fr; gap: 10px; }
-          .schedule-card { flex-direction: column; align-items: flex-start; }
-          .tournament-page { padding: 16px 5px; }
-          .topbar { flex-direction: column; align-items: stretch; }
-          .topbar-actions { width: 100%; justify-content: space-between; }
-        }
-      `}</style>
-
-      <main className="tournament-page nyx-matches-page">
-        <div className="tournament-container">
-          <header className="topbar nyx-enter">
-            <div className="topbar-actions">
+      <style>{`${PUBLIC_PAGE_CSS}\n${MATCHES_CSS}`}</style>
+
+      <main className="nyx-pg nyx-matches-page">
+        <div className="nyx-pg-container">
+          <PageHero
+            eyebrow="LIVE SCOREBOARD"
+            tag={selectedTournamentName || "MATCH CENTRE"}
+            title={
+              <>
+                Match <span className="nyx-pg-title-accent">Centre</span>
+              </>
+            }
+            description="Follow live scores, published draws, and full match schedules across every NYX badminton category."
+          >
+            <div className="nyx-pg-hero-stat">
+              <span className="nyx-pg-hero-stat-icon">
+                <ScoreboardRounded />
+              </span>
+              <span>
+                <strong>{loadingTournaments ? "…" : liveMatches.length}</strong>
+                <small>Live matches</small>
+              </span>
+            </div>
+            <div className="nyx-pg-hero-stat">
+              <span className="nyx-pg-hero-stat-icon">
+                <EmojiEventsRounded />
+              </span>
+              <span>
+                <strong>{loadingTournaments ? "…" : categories.length}</strong>
+                <small>Categories in draw</small>
+              </span>
+            </div>
+          </PageHero>
+
+          <section
+            className="m-toolbar nyx-enter"
+            style={{ "--nyx-enter-order": 1 }}
+          >
+            <div className="m-toolbar-left">
               <div className="tourney-dropdown-wrap" ref={tourneyDropdownRef}>
                 <div
                   className={`tournament-select-custom ${showTourneyDropdown ? "control-active" : ""}`}
@@ -2038,9 +1946,7 @@ export default function WebMatches() {
                   }}
                 >
                   <span>
-                    <EmojiEventsRounded
-                      style={{ fontSize: 17, color: "#ae1236" }}
-                    />
+                    <EmojiEventsRounded />
                     {selectedTournamentName || "Select tournament"}
                   </span>
                   <KeyboardArrowDownRounded />
@@ -2068,31 +1974,51 @@ export default function WebMatches() {
                   </div>
                 )}
               </div>
-            </div>
-          </header>
 
-          <nav className="category-tabs" aria-label="Match category">
-            {categories.map((category) => (
               <button
-                key={category.id}
-                className={`category-tab ${activeCategory === String(category.id) ? "category-tab-active" : ""}`}
-                onClick={() => {
-                  setActiveCategory(String(category.id));
-                  setNotice(
-                    `Filtered by ${getCategoryName(category)} · ${getAgeGroupLabel(category)}`,
-                  );
-                }}
+                className="bracket-button nyx-pg-btn nyx-pg-btn-red"
+                disabled={!selectedCategory || loadingTournaments}
+                onClick={() => setShowBracket(true)}
+                title={
+                  selectedCategory
+                    ? "View the published draw for this category"
+                    : "Select a tournament category first"
+                }
               >
-                <span className="category-code">{getCategoryCode(category)}</span>
-                <span className="category-tab-labels">
-                  <span className="category-full">{getCategoryName(category)}</span>
-                  <span className="category-age-group">
-                    {getAgeGroupLabel(category)}
-                  </span>
-                </span>
+                <AccountTreeRounded />
+                View Tournament Bracket Tree
               </button>
-            ))}
-          </nav>
+            </div>
+          </section>
+
+          {categories.length > 0 && (
+            <nav className="category-tabs" aria-label="Match category">
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  className={`category-tab ${activeCategory === String(category.id) ? "category-tab-active" : ""}`}
+                  onClick={() => {
+                    setActiveCategory(String(category.id));
+                    setNotice(
+                      `Filtered by ${getCategoryName(category)} · ${getAgeGroupLabel(category)}`,
+                    );
+                  }}
+                >
+                  <span className="category-code">
+                    {getCategoryCode(category)}
+                  </span>
+                  <span className="category-tab-labels">
+                    <span className="category-full">
+                      {getCategoryName(category)}
+                    </span>
+                    <span className="category-age-group">
+                      {getAgeGroupLabel(category)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </nav>
+          )}
 
           {loadingTournaments ? (
             <NyxLoading label="Loading match centre..." size={160} />
@@ -2112,25 +2038,12 @@ export default function WebMatches() {
           ) : (
             <>
           <section
-            className="tournament-info nyx-enter"
+            className="m-info-card tournament-info nyx-enter"
             style={{ "--nyx-enter-order": 1 }}
           >
             <div className="info-copy">
               <div className="info-heading-row">
                 <h1 className="tournament-title">{selectedTournamentName}</h1>
-                <button
-                  className="bracket-button"
-                  disabled={!selectedCategory || loadingTournaments}
-                  onClick={() => setShowBracket(true)}
-                  title={
-                    selectedCategory
-                      ? "View the published draw for this category"
-                      : "Select a tournament category first"
-                  }
-                >
-                  <AccountTreeRounded style={{ fontSize: 16 }} />
-                  View Tournament Bracket Tree
-                </button>
               </div>
               <p className="tournament-description">
                 {currentData.desc || selectedTournament?.description || ""}
@@ -2138,48 +2051,26 @@ export default function WebMatches() {
             </div>
           </section>
 
+          <div className="m-grid">
           <section
-            className="nyx-live-panel nyx-enter"
+            className="nyx-live-panel m-panel m-live-panel nyx-enter"
             aria-labelledby="public-live-matches-heading"
-            style={{
-              "--nyx-enter-order": 2,
-              marginTop: "16px",
-              padding: "18px",
-              border: "1px solid #fecaca",
-              borderRadius: "12px",
-              background: "#fff",
-              boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
-            }}
+            style={{ "--nyx-enter-order": 2 }}
           >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "9px",
-                marginBottom: "12px",
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className="nyx-live-ping"
-                style={{
-                  width: "9px",
-                  height: "9px",
-                  borderRadius: "50%",
-                  background: "#dc2626",
-                  boxShadow: "0 0 0 4px #fee2e2",
-                }}
-              />
-              <h2
-                id="public-live-matches-heading"
-                style={{ margin: 0, fontSize: "18px" }}
-              >
-                Live matches
-              </h2>
-              <span style={{ color: "#64748b", fontSize: "12px" }}>
-                Updates automatically
-              </span>
+            <div className="m-panel-head">
+              <div>
+                <div className="m-panel-title-row">
+                  <span aria-hidden="true" className="nyx-live-ping" />
+                  <h2
+                    id="public-live-matches-heading"
+                    className="m-panel-title"
+                  >
+                    Live matches
+                  </h2>
+                </div>
+                <p className="m-panel-sub">Updates automatically</p>
+              </div>
+              <span className="m-auto-pill">Auto refresh</span>
             </div>
             {liveMatchesLoading && liveMatches.length === 0 ? (
               <NyxLoading label="Loading live matches..." size={100} />
@@ -2193,7 +2084,7 @@ export default function WebMatches() {
                 onRetry={() => setLiveReloadKey((key) => key + 1)}
               />
             ) : liveMatches.length === 0 ? (
-              <p role="status" style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
+              <p role="status" className="m-note">
                 There are no live matches right now.
               </p>
             ) : (
@@ -2208,18 +2099,16 @@ export default function WebMatches() {
                     onRetry={() => setLiveReloadKey((key) => key + 1)}
                   />
                 )}
-                <div style={{ display: "grid", gap: "12px" }}>
+                <div className="m-live-list">
                 {liveMatches.map((record, index) => (
                   <div
                     key={`${record.category.id}-${record.match.id ?? record.match.matchId ?? index}`}
-                    className="nyx-stagger-item"
+                    className="m-live-item nyx-stagger-item"
                     style={{
                       "--nyx-index": Math.min(index, 8),
-                      display: "grid",
-                      gap: "7px",
                     }}
                   >
-                    <strong style={{ color: "#334155", fontSize: "12px" }}>
+                    <strong className="m-live-label">
                       {record.tournament.title} · {getCategoryCode(record.category)}{" "}
                       {getCategoryName(record.category)} ·{" "}
                       {getAgeGroupLabel(record.category)}
@@ -2237,30 +2126,27 @@ export default function WebMatches() {
           </section>
 
           <section
-            className="nyx-enter"
+            className="m-panel nyx-enter"
             aria-labelledby="public-match-schedule-heading"
-            style={{
-              "--nyx-enter-order": 3,
-              marginTop: "16px",
-              padding: "18px",
-              border: "1px solid #e2e8f0",
-              borderRadius: "12px",
-              background: "#ffffff",
-              boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
-            }}
+            style={{ "--nyx-enter-order": 3 }}
           >
-            <div style={{ marginBottom: "14px" }}>
-              <h2
-                id="public-match-schedule-heading"
-                style={{ margin: "0 0 4px", fontSize: "18px" }}
-              >
-                Match results and schedules
-              </h2>
-              <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
-                {selectedCategory
-                  ? `${getCategoryName(selectedCategory)} · ${getAgeGroupLabel(selectedCategory)} · ${selectedTournamentName}`
-                  : "Select a tournament category to view its matches."}
-              </p>
+            <div className="m-panel-head">
+              <div>
+                <div className="m-panel-title-row">
+                  <ScoreboardRounded className="m-panel-title-icon" />
+                  <h2
+                    id="public-match-schedule-heading"
+                    className="m-panel-title"
+                  >
+                    Match results and schedules
+                  </h2>
+                </div>
+                <p className="m-panel-sub">
+                  {selectedCategory
+                    ? `${getCategoryName(selectedCategory)} · ${getAgeGroupLabel(selectedCategory)} · ${selectedTournamentName}`
+                    : "Select a tournament category to view its matches."}
+                </p>
+              </div>
             </div>
 
             {drawLoading ? (
@@ -2278,20 +2164,11 @@ export default function WebMatches() {
                 onRetry={() => setDrawReloadKey((key) => key + 1)}
               />
             ) : publicMatchRows.length === 0 ? (
-              <p role="status" style={{ color: "#64748b", fontSize: "13px" }}>
+              <p role="status" className="m-note">
                 No published matches are available for this category yet.
               </p>
             ) : (
-              <div
-                style={{
-                  display: "grid",
-                  gap: "10px",
-                  maxHeight: "min(60vh, 560px)",
-                  overflowY: "auto",
-                  overscrollBehavior: "contain",
-                  paddingRight: "6px",
-                }}
-              >
+              <div className="m-row-list">
                 {publicMatchRows.map(({ match, matchIndex, roundName }) => {
                   const winnerSide = getPublicMatchWinnerSide(match);
                   const scores = getPublicMatchScores(match);
@@ -2299,72 +2176,57 @@ export default function WebMatches() {
                     match.scheduledAt,
                   );
                   const matchId = match.id ?? match.matchId ?? matchIndex;
+                  const statusText = String(match.status || "PENDING").replace(
+                    /[_-]+/g,
+                    " ",
+                  );
+                  const statusKey = statusText.toLowerCase();
+                  const statusTone = statusKey.includes("live")
+                    ? "is-live"
+                    : statusKey.includes("progress")
+                      ? "is-live"
+                      : statusKey.includes("finish") ||
+                          statusKey.includes("complete") ||
+                          statusKey.includes("final")
+                        ? "is-finished"
+                        : "";
                   return (
                     <article
                       key={matchId}
-                      className="nyx-public-match-row nyx-stagger-item"
+                      className="m-row nyx-public-match-row nyx-stagger-item"
                       style={{
                         "--nyx-index": Math.min(matchIndex, 8),
-                        padding: "12px",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "9px",
-                        background: "#f8fafc",
                       }}
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          justifyContent: "space-between",
-                          gap: "6px",
-                          marginBottom: "9px",
-                          color: "#64748b",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                        }}
-                      >
+                      <div className="m-row-top">
                         <span>
                           Match #{match.matchNumber ?? match.id ?? matchIndex + 1}
                           {" · "}
                           {roundName}
                         </span>
-                        <span>
-                          {String(match.status || "PENDING").replace(/[_-]+/g, " ")}
+                        <span className={`m-row-status ${statusTone}`}>
+                          {statusText}
                         </span>
                       </div>
                       {[1, 2].map((side) => (
                         <div
                           key={side}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: "10px",
-                            padding: "6px 8px",
-                            marginTop: side === 2 ? "4px" : 0,
-                            borderRadius: "6px",
-                            background: winnerSide === side ? "#dcfce7" : "#ffffff",
-                            color: winnerSide === side ? "#166534" : "#334155",
-                            fontSize: "13px",
-                            fontWeight: winnerSide === side ? 800 : 600,
-                          }}
+                          className={`m-side ${winnerSide === side ? "is-winner" : ""}`}
                         >
-                          <span>{getPublicMatchParticipant(match, side)}</span>
-                          {winnerSide === side && <span>Winner</span>}
+                          <span className="m-side-name">
+                            {getPublicMatchParticipant(match, side)}
+                          </span>
+                          {winnerSide === side && (
+                            <span className="m-winner-tag">Winner</span>
+                          )}
                         </div>
                       ))}
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          justifyContent: "space-between",
-                          gap: "6px 14px",
-                          marginTop: "9px",
-                          color: "#475569",
-                          fontSize: "12px",
-                        }}
-                      >
+                      <div className="m-row-foot">
                         <span>
-                          Result: {scores.length ? scores.join(" · ") : "Not played"}
+                          Result:{" "}
+                          <span className="m-row-result">
+                            {scores.length ? scores.join(" · ") : "Not played"}
+                          </span>
                         </span>
                         <span>
                           {scheduledAt
@@ -2378,6 +2240,7 @@ export default function WebMatches() {
               </div>
             )}
           </section>
+          </div>
             </>
           )}
         </div>

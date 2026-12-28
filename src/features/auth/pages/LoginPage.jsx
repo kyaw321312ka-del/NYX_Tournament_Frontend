@@ -4,9 +4,225 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import SecurityIcon from "@mui/icons-material/Security";
+import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
 import BackgroundImg from "../../../assets/Background.png";
 import { useAuth } from "../hooks/useAuth";
+import { PUBLIC_PAGE_CSS } from "../../../core/components/PublicPageKit";
+
+const LOGIN_CSS = `
+.nyx-login-page .nyx-login-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 1080px;
+  min-height: calc(100vh - 300px);
+  padding: 8px 0;
+}
+
+.nyx-login-page .nyx-login-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--nyx-border);
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 38px 84px -44px rgba(8, 15, 34, 0.55);
+}
+
+.nyx-login-page .nyx-login-visual {
+  position: relative;
+  min-height: 580px;
+  overflow: hidden;
+  background: linear-gradient(150deg, #0a1226, #182444 60%, #2a1530);
+}
+
+.nyx-login-page .nyx-login-visual::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 15, 34, 0) 45%,
+    rgba(8, 15, 34, 0.32) 100%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.nyx-login-page .nyx-login-visual-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.nyx-login-page .nyx-login-form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 0;
+  padding: 38px 40px 24px;
+}
+
+.nyx-login-page .nyx-login-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 7px 12px;
+  margin-bottom: 16px;
+  border: 1px solid #f6d9df;
+  border-radius: 999px;
+  background: var(--nyx-primary-soft);
+  color: var(--nyx-primary-dark);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  line-height: 1.2;
+}
+
+.nyx-login-page .nyx-login-eyebrow svg {
+  font-size: 13px;
+}
+
+.nyx-login-page .nyx-login-title {
+  margin: 0 0 10px;
+  color: var(--nyx-ink);
+  font-family: "Outfit", sans-serif;
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.8px;
+}
+
+.nyx-login-page .nyx-login-title span {
+  color: var(--nyx-primary);
+}
+
+.nyx-login-page .nyx-login-desc {
+  max-width: 440px;
+  margin: 0 0 22px;
+  color: var(--nyx-muted);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.nyx-login-page .nyx-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.nyx-login-page .nyx-login-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.nyx-login-page .nyx-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b586d;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nyx-login-page .nyx-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--nyx-primary);
+  cursor: pointer;
+}
+
+.nyx-login-page .nyx-login-error {
+  padding: 11px 13px;
+  border: 1px solid #f8c9d3;
+  border-radius: 11px;
+  background: #fff2f4;
+  color: #a11433;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nyx-login-page .nyx-login-submit {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 2px;
+  font-size: 13px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.nyx-login-page .nyx-login-switch {
+  margin-top: 18px;
+  color: var(--nyx-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.nyx-login-page .nyx-link-strong {
+  font-weight: 800;
+}
+
+.nyx-login-page .nyx-login-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px dashed #e6ebf3;
+  color: #8b96a8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nyx-login-page .nyx-login-secure svg {
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .nyx-login-page .nyx-login-container {
+    min-height: 0;
+  }
+
+  .nyx-login-page .nyx-login-card {
+    grid-template-columns: 1fr;
+  }
+
+  .nyx-login-page .nyx-login-form-panel {
+    padding: 30px 26px 22px;
+  }
+
+  .nyx-login-page .login-image-panel {
+    display: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .nyx-login-page .nyx-login-card {
+    border-radius: 20px;
+  }
+
+  .nyx-login-page .nyx-login-form-panel {
+    padding: 24px 18px 20px;
+  }
+
+  .nyx-login-page .nyx-login-title {
+    font-size: 26px;
+  }
+}
+`;
 
 export default function Login({ onForgotPassword }) {
   const navigate = useNavigate();
@@ -45,369 +261,152 @@ export default function Login({ onForgotPassword }) {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#f3f4f6",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "16px",
-      }}
-    >
-      {/* Main Card Container */}
-      <div
-        style={{
-          display: "flex",
-          width: "100%",
-          maxWidth: "960px",
-          backgroundColor: "#ffffff",
-          borderRadius: "16px",
-          boxShadow:
-            "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-          overflow: "hidden",
-        }}
-      >
-        {/* Left Side: Image Panel (Hidden on screens smaller than 768px / mobile & tablet) */}
-        <div
-          className="login-image-panel"
-          style={{
-            width: "50%",
-            position: "relative",
-            backgroundColor: "#0f172a",
-          }}
-        >
-          <img
-            src={BackgroundImg}
-            alt="Login Banner"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              display: "block",
-            }}
-          />
-        </div>
+    <div className="nyx-pg nyx-login-page">
+      <style>{`${PUBLIC_PAGE_CSS}\n${LOGIN_CSS}`}</style>
 
-        {/* Right Side: Sign In Form */}
-        <div
-          style={{
-            flex: "1",
-            padding: "40px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            backgroundColor: "#ffffff",
-            minWidth: "300px",
-          }}
-        >
-          <div>
-            {/* Portal Tag */}
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                backgroundColor: "#fff1f2",
-                color: "#be123c",
-                padding: "4px 10px",
-                borderRadius: "6px",
-                fontSize: "11px",
-                fontWeight: "600",
-                marginBottom: "20px",
-                border: "1px solid #ffe4e6",
-              }}
-            >
-              <LockOutlinedIcon style={{ fontSize: "13px" }} />
-              NYX BADMINTON PORTAL • MEMBER & ADMIN
-            </div>
-
-            <h1
-              style={{
-                fontSize: "22px",
-                fontWeight: "bold",
-                color: "#0f172a",
-                marginBottom: "6px",
-              }}
-            >
-              Sign In to Your Account
-            </h1>
-            <p
-              style={{
-                fontSize: "12px",
-                color: "#64748b",
-                marginBottom: "24px",
-                lineHeight: "1.4",
-              }}
-            >
-              Enter your credentials to access tournament enrollments, match
-              brackets, or administrative dashboard controls.
-            </p>
-
-            <form
-              onSubmit={handleSubmit}
-              style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-            >
-              {/* Email Field */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    color: "#334155",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Email Address / Username{" "}
-                  <span style={{ color: "#ef4444" }}>*</span>
-                </label>
-                <div
-                  style={{
-                    position: "relative",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: "12px",
-                      color: "#94a3b8",
-                      display: "flex",
-                    }}
-                  >
-                    <EmailOutlinedIcon style={{ fontSize: "18px" }} />
-                  </span>
-                  <input
-                    type="email"
-                    required
-                    placeholder="admin@nyxbadminton.com or user email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "10px 12px 10px 38px",
-                      backgroundColor: "#f8fafc",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "8px",
-                      fontSize: "13px",
-                      color: "#0f172a",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Password Field */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    color: "#334155",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Password <span style={{ color: "#ef4444" }}>*</span>
-                </label>
-                <div
-                  style={{
-                    position: "relative",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: "12px",
-                      color: "#94a3b8",
-                      display: "flex",
-                    }}
-                  >
-                    <VpnKeyOutlinedIcon style={{ fontSize: "18px" }} />
-                  </span>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    required
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "10px 36px 10px 38px",
-                      backgroundColor: "#f8fafc",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "8px",
-                      fontSize: "13px",
-                      color: "#0f172a",
-                      outline: "none",
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: "absolute",
-                      right: "12px",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      color: "#94a3b8",
-                      display: "flex",
-                    }}
-                  >
-                    <VisibilityOutlinedIcon style={{ fontSize: "18px" }} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Remember Me & Forgot Password */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  fontSize: "12px",
-                }}
-              >
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    color: "#475569",
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{
-                      width: "14px",
-                      height: "14px",
-                      accentColor: "#be123c",
-                      cursor: "pointer",
-                    }}
-                  />
-                  Keep me logged in
-                </label>
-                <button
-                  type="button"
-                  onClick={
-                    onForgotPassword ||
-                    (() => navigate("/forgot-password"))
-                  }
-                  style={{
-                    color: "#be123c",
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontWeight: "500",
-                    padding: "0",
-                    fontSize: "12px",
-                  }}
-                >
-                  Forgot password?
-                </button>
-              </div>
-
-              {/* Login Button */}
-              <button
-                type="submit"
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  backgroundColor: "#be123c",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "8px",
-                  fontSize: "13px",
-                  fontWeight: "bold",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
-                  boxShadow: "0 4px 6px -1px rgba(190, 18, 60, 0.2)",
-                }}
-              >
-                <span>➜</span>{" "}
-                {isSubmitting ? "SIGNING IN..." : "LOGIN TO PORTAL"}
-              </button>
-              {errorMessage && (
-                <p
-                  role="alert"
-                  style={{
-                    color: "#b91c1c",
-                    fontSize: "12px",
-                    lineHeight: "1.5",
-                    margin: "0",
-                  }}
-                >
-                  {errorMessage}
-                </p>
-              )}
-            </form>
-
-            {/* Sign Up / Register Link Section */}
-            <div
-              style={{
-                marginTop: "16px",
-                textAlign: "center",
-                fontSize: "12px",
-                color: "#64748b",
-              }}
-            >
-              Don't have an account yet?{" "}
-              <button
-                type="button"
-                onClick={() => navigate("/register")}
-                style={{
-                  color: "#be123c",
-                  background: "none",
-                  border: "none",
-                  fontWeight: "bold",
-                  cursor: "pointer",
-                  padding: "0",
-                  fontSize: "12px",
-                }}
-              >
-                Sign Up / Register
-              </button>
-            </div>
+      <div className="nyx-pg-container nyx-login-container">
+        <div className="nyx-login-card">
+          {/* Left Side: Brand Artwork Panel (hidden on small screens) */}
+          <div className="login-image-panel nyx-login-visual">
+            <img
+              src={BackgroundImg}
+              alt="NYX Badminton — Player & Athlete Portal"
+              className="nyx-login-visual-img"
+            />
           </div>
 
-          {/* Footer Security Note */}
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: "20px",
-              fontSize: "11px",
-              color: "#94a3b8",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "4px",
-            }}
-          >
-            <SecurityIcon style={{ fontSize: "13px" }} />
-            Secure Encrypted Authentication Session
+          {/* Right Side: Sign In Form */}
+          <div className="nyx-login-form-panel">
+            <div>
+              <div className="nyx-login-eyebrow">
+                <LockOutlinedIcon />
+                NYX BADMINTON PORTAL • MEMBER &amp; ADMIN
+              </div>
+
+              <h1 className="nyx-login-title">
+                Sign In to <span>Your Account</span>
+              </h1>
+
+              <p className="nyx-login-desc">
+                Enter your credentials to access tournament enrollments, match
+                brackets, or administrative dashboard controls.
+              </p>
+
+              <form className="nyx-login-form" onSubmit={handleSubmit}>
+                {/* Email Field */}
+                <div className="nyx-field">
+                  <label className="nyx-field-label" htmlFor="login-email">
+                    Email Address / Username <span className="nyx-req">*</span>
+                  </label>
+                  <div className="nyx-input-wrap">
+                    <EmailOutlinedIcon className="nyx-input-icon" />
+                    <input
+                      id="login-email"
+                      className="nyx-input nyx-input-has-icon"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="admin@nyxbadminton.com or user email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Password Field */}
+                <div className="nyx-field">
+                  <label className="nyx-field-label" htmlFor="login-password">
+                    Password <span className="nyx-req">*</span>
+                  </label>
+                  <div className="nyx-input-wrap">
+                    <VpnKeyOutlinedIcon className="nyx-input-icon" />
+                    <input
+                      id="login-password"
+                      className="nyx-input nyx-input-has-icon nyx-input-has-action"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      placeholder="••••••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="nyx-input-action"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      title={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? (
+                        <VisibilityOffOutlinedIcon />
+                      ) : (
+                        <VisibilityOutlinedIcon />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Remember Me & Forgot Password */}
+                <div className="nyx-login-row">
+                  <label className="nyx-check">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
+                    Keep me logged in
+                  </label>
+                  <button
+                    type="button"
+                    className="nyx-link-btn"
+                    onClick={
+                      onForgotPassword ||
+                      (() => navigate("/forgot-password"))
+                    }
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
+                {errorMessage && (
+                  <div className="nyx-login-error" role="alert">
+                    {errorMessage}
+                  </div>
+                )}
+
+                {/* Login Button */}
+                <button
+                  type="submit"
+                  className="nyx-pg-btn nyx-pg-btn-red nyx-login-submit"
+                >
+                  <LoginRoundedIcon />
+                  {isSubmitting ? "SIGNING IN..." : "LOGIN TO PORTAL"}
+                </button>
+              </form>
+
+              {/* Sign Up / Register Link Section */}
+              <div className="nyx-login-switch">
+                Don&apos;t have an account yet?{" "}
+                <button
+                  type="button"
+                  className="nyx-link-btn nyx-link-strong"
+                  onClick={() => navigate("/register")}
+                >
+                  Sign Up / Register
+                </button>
+              </div>
+            </div>
+
+            {/* Footer Security Note */}
+            <div className="nyx-login-secure">
+              <SecurityIcon />
+              Secure Encrypted Authentication Session
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Responsive media query to hide image panel on small screens */}
-      <style>{`
-        @media (max-width: 768px) {
-          .login-image-panel {
-            display: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }

@@ -59,17 +59,20 @@ export default function Topbar() {
       <style>{`
         @media (max-width: 640px) {
           .nyx-topbar-container {
-            padding: 0 6px !important;
+            padding: 0 8px !important;
             height: 54px !important;
             gap: 4px !important;
           }
           .nyx-nav-links {
             padding: 2px !important;
-            gap: 2px !important;
+            gap: 1px !important;
+            min-width: 0 !important;
+            flex-shrink: 1 !important;
           }
           .nyx-nav-link {
-            padding: 6px 8px !important;
-            font-size: 11px !important;
+            padding: 6px !important;
+            gap: 4px !important;
+            font-size: 10.5px !important;
           }
           /* မနှိပ်ထားသော (inactive) tab များတွင် icon ကိုသာပြပြီး စာသားကို ဖုံးမည် */
           .nyx-nav-link:not(.nyx-tab-active) .nyx-nav-text {
@@ -80,18 +83,45 @@ export default function Topbar() {
             display: none !important;
           }
           .nyx-logo-img {
-            height: 28px !important;
+            height: 26px !important;
           }
           .nyx-profile-avatar {
             width: 28px !important;
             height: 28px !important;
+          }
+          .nyx-topbar-login {
+            padding: 7px 6px !important;
+            font-size: 11px !important;
+          }
+          .nyx-topbar-register {
+            padding: 7px 10px !important;
+            font-size: 11px !important;
+          }
+        }
+        @media (max-width: 380px) {
+          .nyx-topbar-container {
+            padding: 0 5px !important;
+          }
+          .nyx-logo-img {
+            height: 22px !important;
+          }
+          .nyx-nav-link {
+            padding: 5px !important;
+          }
+          .nyx-topbar-login {
+            padding: 6px 3px !important;
+          }
+          .nyx-topbar-register {
+            padding: 6px 8px !important;
           }
         }
       `}</style>
       <header
         className={isAdminPage ? undefined : "nyx-topbar"}
         style={{
-          backgroundColor: isAdminPage ? "#0f172a" : "#0b132b",
+          background: isAdminPage
+            ? "#0f172a"
+            : "linear-gradient(90deg, #080f22 0%, #0c1631 52%, #0b132b 100%)",
           color: "#ffffff",
           position: "sticky",
           top: 0,
@@ -103,10 +133,10 @@ export default function Topbar() {
         <div
           className="nyx-topbar-container"
           style={{
-            maxWidth: "100%",
+            maxWidth: "1312px",
             margin: "0 auto",
-            padding: "0 14px",
-            height: "60px",
+            padding: "0 26px",
+            height: "64px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -176,8 +206,9 @@ export default function Topbar() {
                 gap: "4px",
                 backgroundColor: "#070b19",
                 padding: "4px",
-                borderRadius: "10px",
+                borderRadius: "12px",
                 border: "1px solid #1e293b",
+                minWidth: 0,
               }}
             >
               {navLinks.map((link) => {
@@ -192,10 +223,10 @@ export default function Topbar() {
                       display: "flex",
                       alignItems: "center",
                       gap: "5px",
-                      padding: "6px 10px",
-                      borderRadius: "7px",
-                      fontSize: "12.5px",
-                      fontWeight: "600",
+                      padding: "7px 12px",
+                      borderRadius: "8px",
+                      fontSize: "13px",
+                      fontWeight: "700",
                       textDecoration: "none",
                       whiteSpace: "nowrap",
                       transition: "all 0.2s",

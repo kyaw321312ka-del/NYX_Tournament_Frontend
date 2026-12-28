@@ -76,7 +76,9 @@ export default function Footer() {
           className="nyx-footer-container"
           style={{
             width: "100%",
-            padding: "24px 32px",
+            maxWidth: "1312px",
+            margin: "0 auto",
+            padding: "32px 26px",
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
