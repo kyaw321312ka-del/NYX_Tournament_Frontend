@@ -1,5 +1,50 @@
 import { apiRequest } from "../../../core/api/apiClient";
 
+export async function getPublicPlayers() {
+  const pageSize = 100;
+  const fetchPage = async (page) => {
+    const query = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+    const response = await apiRequest(`/users/players?${query}`, {
+      authenticated: false,
+    });
+
+    if (
+      response?.success !== true ||
+      !Array.isArray(response.data) ||
+      !Number.isInteger(response.pagination?.pageCount) ||
+      response.pagination.pageCount < 0 ||
+      response.data.some(
+        (player) =>
+          player?.id == null ||
+          typeof player.name !== "string" ||
+          (player.age != null && !Number.isInteger(player.age)) ||
+          (player.clubName != null && typeof player.clubName !== "string") ||
+          (player.profileImageUrl != null &&
+            typeof player.profileImageUrl !== "string"),
+      )
+    ) {
+      throw new Error(
+        (typeof response?.message === "string" && response.message) ||
+          "The server returned an invalid player list.",
+      );
+    }
+
+    return response;
+  };
+
+  const firstPage = await fetchPage(1);
+  const remainingPages = await Promise.all(
+    Array.from(
+      { length: Math.max(0, firstPage.pagination.pageCount - 1) },
+      (_, index) => fetchPage(index + 2),
+    ),
+  );
+  return [firstPage, ...remainingPages].flatMap((page) => page.data);
+}
+
 export async function getAdminPlayers({ page = 1, pageSize = 20 } = {}) {
   const query = new URLSearchParams({
     page: String(page),

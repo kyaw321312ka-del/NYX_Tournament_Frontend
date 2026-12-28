@@ -15,6 +15,7 @@ import {
   PlayArrowRounded,
 } from "@mui/icons-material";
 import { getTournaments } from "../api/tournamentApi";
+import { getPublicPlayers } from "../../players/api/playerApi";
 import NyxLoading from "../../../core/components/NyxLoading";
 import PublicReveal from "../../../core/components/PublicReveal";
 import PublicErrorState from "../../../core/components/PublicErrorState";
@@ -24,6 +25,7 @@ import { resolveApiAssetUrl } from "../../../core/api/apiClient";
 const DEFAULT_TOURNAMENT_IMAGE =
   "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1400&q=85";
 const SLIDESHOW_INTERVAL_MS = 5000;
+const PLAYER_SLIDESHOW_INTERVAL_MS = 4500;
 
 function ShuttleIcon() {
   return (
@@ -111,7 +113,42 @@ export default function Home() {
   const [slideshowPlaying, setSlideshowPlaying] = useState(true);
   const [carouselHovered, setCarouselHovered] = useState(false);
   const [tournamentReloadKey, setTournamentReloadKey] = useState(0);
+  const [players, setPlayers] = useState([]);
+  const [playersError, setPlayersError] = useState("");
+  const [playerReloadKey, setPlayerReloadKey] = useState(0);
+  const [activePlayer, setActivePlayer] = useState(0);
+  const [playerSlideshowPlaying, setPlayerSlideshowPlaying] = useState(true);
+  const [playerCarouselHovered, setPlayerCarouselHovered] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPlayers() {
+      setPlayersError("");
+      try {
+        const result = await getPublicPlayers();
+        if (cancelled) return;
+        setPlayers(result);
+        setActivePlayer(0);
+      } catch (error) {
+        if (!cancelled) {
+          setPlayers([]);
+          setActivePlayer(0);
+          setPlayersError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load player profiles.",
+          );
+        }
+      }
+    }
+
+    loadPlayers();
+    return () => {
+      cancelled = true;
+    };
+  }, [playerReloadKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,7 +238,30 @@ export default function Home() {
     tournaments.length,
   ]);
 
+  useEffect(() => {
+    if (
+      players.length < 2 ||
+      !playerSlideshowPlaying ||
+      playerCarouselHovered ||
+      prefersReducedMotion
+    ) {
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      setActivePlayer((current) => (current + 1) % players.length);
+    }, PLAYER_SLIDESHOW_INTERVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    activePlayer,
+    playerCarouselHovered,
+    playerSlideshowPlaying,
+    players.length,
+    prefersReducedMotion,
+  ]);
+
   const tournament = tournaments[activeTournament];
+  const player = players[activePlayer];
   const slideshowPaused =
     !slideshowPlaying || carouselHovered || prefersReducedMotion;
   const changeTournament = (direction) => {
@@ -209,6 +269,10 @@ export default function Home() {
     setActiveTournament((current) => {
       return (current + direction + tournaments.length) % tournaments.length;
     });
+  };
+  const changePlayer = (direction) => {
+    if (players.length < 2) return;
+    setActivePlayer((current) => (current + direction + players.length) % players.length);
   };
 
   if (loading) {
@@ -277,6 +341,124 @@ export default function Home() {
           </div>
 
           <HeroArtwork icon={<ShuttleIcon />} />
+        </section>
+
+        <section
+          className="nyx-player-carousel"
+          aria-roledescription="carousel"
+          aria-label="Featured player profiles"
+          onMouseEnter={() => setPlayerCarouselHovered(true)}
+          onMouseLeave={() => setPlayerCarouselHovered(false)}
+        >
+          <div className="nyx-player-carousel-heading">
+            <div>
+              <span className="nyx-label">MEET THE NYX PLAYERS</span>
+              <h2>Players <span className="nyx-brand-name">Community</span></h2>
+              <p>Get to know the players competing across NYX.</p>
+            </div>
+            {player && (
+              <span className="nyx-player-count" aria-live="polite">
+                {activePlayer + 1} / {players.length}
+              </span>
+            )}
+          </div>
+
+          {player ? (
+            <div className="nyx-player-slide" key={player.id}>
+              <div
+                className="nyx-player-slide-photo"
+                role="img"
+                aria-label={`${player.name} profile`}
+              >
+                <span>
+                  {player.name
+                    .split(/\s+/)
+                    .map((part) => part[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </span>
+                {player.profileImageUrl && (
+                  <img
+                    src={resolveApiAssetUrl(player.profileImageUrl)}
+                    alt=""
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+              </div>
+              <div className="nyx-player-slide-info">
+                <span className="nyx-player-slide-eyebrow">NYX PLAYER</span>
+                <h3>{player.name}</h3>
+                <dl>
+                  <div>
+                    <dt>Age</dt>
+                    <dd>{player.age == null ? "Not provided" : player.age}</dd>
+                  </div>
+                  <div>
+                    <dt>Club</dt>
+                    <dd>{player.clubName || "Club not listed"}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {players.length > 1 && (
+                <div className="nyx-player-carousel-controls">
+                  {!prefersReducedMotion && (
+                    <button
+                      type="button"
+                      className="nyx-player-carousel-toggle"
+                      onClick={() =>
+                        setPlayerSlideshowPlaying((isPlaying) => !isPlaying)
+                      }
+                      aria-label={
+                        playerSlideshowPlaying
+                          ? "Pause player slideshow"
+                          : "Play player slideshow"
+                      }
+                    >
+                      {playerSlideshowPlaying ? (
+                        <PauseRounded />
+                      ) : (
+                        <PlayArrowRounded />
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="nyx-player-carousel-button"
+                    onClick={() => changePlayer(-1)}
+                    aria-label="Previous player"
+                  >
+                    <KeyboardArrowLeft />
+                  </button>
+                  <button
+                    type="button"
+                    className="nyx-player-carousel-button"
+                    onClick={() => changePlayer(1)}
+                    aria-label="Next player"
+                  >
+                    <KeyboardArrowRight />
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : playersError ? (
+            <div className="nyx-player-carousel-status" role="alert">
+              <span>{playersError}</span>
+              <button
+                type="button"
+                onClick={() => setPlayerReloadKey((key) => key + 1)}
+              >
+                Try again
+              </button>
+            </div>
+          ) : (
+            <p className="nyx-player-carousel-status" role="status">
+              No player profiles are available yet.
+            </p>
+          )}
         </section>
 
         {/* Featured Tournament Card */}
@@ -796,6 +978,193 @@ const inlineStyles = `
   box-shadow: var(--nyx-shadow);
 }
 
+.nyx-page .nyx-player-carousel {
+  position: relative;
+  padding: 22px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  border: 1px solid #ffffff;
+  border-left: 5px solid #a83b4d;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: var(--nyx-shadow);
+}
+
+.nyx-page .nyx-player-carousel-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.nyx-page .nyx-player-carousel-heading .nyx-label {
+  margin-bottom: 10px;
+}
+
+.nyx-page .nyx-player-carousel-heading h2 {
+  margin: 0;
+  font-family: "Outfit", sans-serif;
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.nyx-page .nyx-player-carousel-heading .nyx-brand-name {
+  font-size: inherit;
+}
+
+.nyx-page .nyx-player-carousel-heading p {
+  margin: 7px 0 0;
+  color: #646d7b;
+}
+
+.nyx-page .nyx-player-count {
+  flex-shrink: 0;
+  color: #727987;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.nyx-page .nyx-player-slide {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(180px, 250px) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  max-width: 860px;
+  min-height: 235px;
+  padding: 18px;
+  border: 1px solid #edf0f4;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #fff8f9, #ffffff 65%);
+  animation: nyxPlayerEnter 0.35s ease both;
+}
+
+.nyx-page .nyx-player-slide-photo {
+  position: relative;
+  display: grid;
+  min-height: 198px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f8dfe3, #f1f3f6);
+  color: #a72b40;
+  font-family: "Outfit", sans-serif;
+  font-size: 42px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.nyx-page .nyx-player-slide-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nyx-page .nyx-player-slide-info {
+  min-width: 0;
+  padding-right: 100px;
+}
+
+.nyx-page .nyx-player-slide-eyebrow {
+  color: #a72b40;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.nyx-page .nyx-player-slide-info h3 {
+  margin: 8px 0 18px;
+  overflow-wrap: anywhere;
+  font-family: "Outfit", sans-serif;
+  font-size: clamp(25px, 3vw, 36px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.nyx-page .nyx-player-slide-info dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0;
+}
+
+.nyx-page .nyx-player-slide-info dl > div {
+  min-width: 90px;
+}
+
+.nyx-page .nyx-player-slide-info dt {
+  margin-bottom: 4px;
+  color: #89919e;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.nyx-page .nyx-player-slide-info dd {
+  margin: 0;
+  color: #19212d;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.nyx-page .nyx-player-carousel-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 7px;
+}
+
+.nyx-page .nyx-player-carousel-controls button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #e8ebf0;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #394252;
+  cursor: pointer;
+  place-items: center;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.nyx-page .nyx-player-carousel-controls button:hover {
+  border-color: var(--nyx-primary);
+  background: var(--nyx-primary);
+  color: #ffffff;
+}
+
+.nyx-page .nyx-player-carousel-controls svg {
+  width: 21px;
+  height: 21px;
+}
+
+.nyx-page .nyx-player-carousel-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 72px;
+  margin: 0;
+  color: #646d7b;
+}
+
+.nyx-page .nyx-player-carousel-status button {
+  padding: 8px 12px;
+  border: 1px solid #e8ebf0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #a72b40;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
 .nyx-page .nyx-feature-top {
   display: flex;
   align-items: center;
@@ -1023,6 +1392,11 @@ const inlineStyles = `
   50% { text-shadow: 0 5px 20px rgba(230, 57, 80, 0.18); }
 }
 
+@keyframes nyxPlayerEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (max-width: 900px) {
   .nyx-page .nyx-hero {
     min-height: 320px;
@@ -1052,6 +1426,29 @@ const inlineStyles = `
   }
   .nyx-page .nyx-feature-actions .nyx-button {
     width: 100%;
+  }
+  .nyx-page .nyx-player-carousel {
+    padding: 16px;
+  }
+  .nyx-page .nyx-player-slide {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 12px;
+  }
+  .nyx-page .nyx-player-slide-photo {
+    min-height: 190px;
+  }
+  .nyx-page .nyx-player-slide-info {
+    padding: 0 4px 54px;
+  }
+  .nyx-page .nyx-player-carousel-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nyx-page .nyx-player-slide {
+    animation: none;
   }
 }
 `;
