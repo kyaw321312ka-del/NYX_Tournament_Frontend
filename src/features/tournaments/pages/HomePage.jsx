@@ -725,7 +725,7 @@ export default function Home() {
                       }}
                     />
                   )}
-                  <span className="nyx-player-photo-badge">NYX PLAYER</span>
+                  
                 </div>
 
                 <div className="nyx-player-details">
