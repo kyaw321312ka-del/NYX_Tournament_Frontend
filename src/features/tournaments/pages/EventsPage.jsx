@@ -47,6 +47,12 @@ function getCategoryPointTiers(category) {
   });
 }
 
+function getEntryTone(entryStatus) {
+  if (entryStatus === "closed") return "is-closed";
+  if (entryStatus === "closing_soon") return "is-soon";
+  return "is-open";
+}
+
 export default function Events({ tournament }) {
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -87,6 +93,7 @@ export default function Events({ tournament }) {
         : category.entryStatus === "closing_soon"
           ? "Closing Soon"
           : "Enrollment Open",
+    entryTone: getEntryTone(category.entryStatus),
     btnText: `Enroll for ${category.categoryCode}`,
     isClosed: category.entryStatus === "closed",
   }));
@@ -99,466 +106,200 @@ export default function Events({ tournament }) {
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "20px",
-        width: "100%",
-      }}
-    >
+    <div className="td-events">
       {/* Header Bar with Dynamic Count */}
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid #eef0f3",
-          borderRadius: "16px",
-          padding: "20px 24px",
-          boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
+      <section
+        className="td-card td-events-head nyx-enter"
+        style={{ "--nyx-enter-order": 0 }}
+        aria-labelledby="td-events-heading"
       >
-        <div>
-          <h3
-            style={{
-              fontSize: "18px",
-              fontWeight: "800",
-              color: "#172033",
-              margin: "0 0 6px",
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-            }}
-          >
-            <FormatListNumberedOutlined
-              style={{ fontSize: 22, color: "#ae1236" }}
-            />{" "}
-            Event Categories
-          </h3>
-          <p
-            style={{
-              fontSize: "13.5px",
-              color: "#727987",
-              margin: 0,
-              fontWeight: "500",
-            }}
-          >
-            Select an event category to inspect quota capacities, seed rankings,
-            and entry requirements.
-          </p>
+        <div className="td-card-head">
+          <span className="td-card-icon" aria-hidden="true">
+            <FormatListNumberedOutlined />
+          </span>
+          <div>
+            <h2 id="td-events-heading" className="td-card-title">
+              Event Categories
+            </h2>
+            <p className="td-card-desc">
+              Select an event category to inspect quota capacities, seed
+              rankings, and entry requirements.
+            </p>
+          </div>
         </div>
-        <span
-          style={{
-            background: "#172033",
-            color: "#fff",
-            fontSize: "12px",
-            fontWeight: "800",
-            padding: "6px 14px",
-            borderRadius: "8px",
-          }}
-        >
+        <span className="td-count-badge">
           {categoriesList.length} Categories
         </span>
-      </div>
+      </section>
 
       {/* Categories Cards List */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "18px",
-          maxHeight: "min(70vh, 640px)",
-          overflowY: "auto",
-          overscrollBehavior: "contain",
-          paddingRight: "6px",
-        }}
-      >
-        {categoriesList.length === 0 ? (
-          <p style={{ color: "#727987" }}>
-            No categories are configured for this tournament.
-          </p>
-        ) : categoriesList.map((cat, idx) => (
-          <div
-            key={idx}
-            style={{
-              background: "#fff",
-              border: "1px solid #eef0f3",
-              borderRadius: "16px",
-              padding: "24px",
-              boxShadow: "0 4px 16px rgba(20, 30, 50, 0.03)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "18px",
-            }}
-          >
-            {/* Top Title & Code */}
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              <div
-                style={{
-                  background: "#172033",
-                  color: "#fff",
-                  fontSize: "14px",
-                  fontWeight: "900",
-                  padding: "10px 14px",
-                  borderRadius: "10px",
-                  flexShrink: 0,
-                }}
-              >
-                {cat.code}
-              </div>
-              <h4
-                style={{
-                  fontSize: "18px",
-                  fontWeight: "800",
-                  color: "#172033",
-                  margin: "0",
-                }}
-              >
-                {cat.name}
-              </h4>
-            </div>
-
-            {/* Info Grid: Desktop တွင် ၃ ခုစီတန်း၍ ဘေးချင်းယှဉ်ပြရန် ချိန်ညှိထားသည် */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                gap: "16px",
-                background: "#f8f9fa",
-                padding: "18px",
-                borderRadius: "12px",
-                border: "1px solid #edf0f3",
-                fontSize: "13px",
-              }}
+      {categoriesList.length === 0 ? (
+        <p role="status" className="td-empty-card">
+          No categories are configured for this tournament.
+        </p>
+      ) : (
+        <div className="td-event-grid">
+          {categoriesList.map((cat, idx) => (
+            <article
+              key={cat.id ?? idx}
+              className="td-card td-event-card nyx-enter"
+              style={{ "--nyx-enter-order": idx + 1 }}
             >
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  AGE GROUP
+              {/* Top Title & Code */}
+              <header className="td-event-head">
+                <div className="td-event-title-wrap">
+                  <span className="td-event-code">{cat.code}</span>
+                  <h3 className="td-event-title">{cat.name}</h3>
                 </div>
-                <div style={{ color: "#172033", fontWeight: "800" }}>
-                  {cat.ageGroup}
+                <span className={`td-entry-pill ${cat.entryTone}`}>
+                  {cat.entryStatus}
+                </span>
+              </header>
+
+              {/* Category facts */}
+              <div className="td-fact-grid">
+                <div className="td-fact">
+                  <div className="td-fact-label">AGE GROUP</div>
+                  <div className="td-fact-value">{cat.ageGroup}</div>
                 </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  ELIGIBILITY CRITERIA
+                <div className="td-fact">
+                  <div className="td-fact-label">ELIGIBILITY CRITERIA</div>
+                  <div className="td-fact-value">{cat.eligibility}</div>
                 </div>
-                <div style={{ color: "#172033", fontWeight: "800" }}>
-                  {cat.eligibility}
-                </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  POINTS POOL
-                </div>
-                <div style={{ color: "#ae1236", fontWeight: "800" }}>
-                  {cat.pointsPool}
-                </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  POINT FORMAT
-                </div>
-                <div style={{ color: "#172033", fontWeight: "800" }}>
-                  {cat.pointFormat}
-                </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "7px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  CATEGORY POINT TIERS
-                </div>
-                {cat.pointTiers.length === 0 ? (
-                  <div style={{ color: "#64748b", fontWeight: 600 }}>
-                    No point tiers configured
+                <div className="td-fact">
+                  <div className="td-fact-label">POINTS POOL</div>
+                  <div className="td-fact-value is-points">
+                    {cat.pointsPool}
                   </div>
-                ) : (
-                  <div style={{ display: "grid", gap: "5px" }}>
-                    {cat.pointTiers.map((tier, tierIndex) => {
-                      const points =
-                        tier.points == null || tier.points === ""
-                          ? Number.NaN
-                          : Number(tier.points);
-                      return (
-                        <div
-                          key={
-                            tier.id ??
-                            `${tier.position ?? tierIndex}-${tier.label || tier.place || ""}`
-                          }
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: "12px",
-                            color: "#172033",
-                            fontWeight: 700,
-                          }}
-                        >
-                          <span>
-                            {tier.label || tier.place || `Place ${tierIndex + 1}`}
-                          </span>
-                          <span>
-                            {Number.isFinite(points)
-                              ? `${points.toLocaleString()} PTS`
-                              : "Not specified"}
-                          </span>
-                        </div>
-                      );
-                    })}
+                </div>
+                <div className="td-fact">
+                  <div className="td-fact-label">POINT FORMAT</div>
+                  <div className="td-fact-value">{cat.pointFormat}</div>
+                </div>
+                <div className="td-fact is-wide">
+                  <div className="td-fact-label">CATEGORY POINT TIERS</div>
+                  {cat.pointTiers.length === 0 ? (
+                    <div className="td-fact-value">
+                      No point tiers configured
+                    </div>
+                  ) : (
+                    <div className="td-tier-mini">
+                      {cat.pointTiers.map((tier, tierIndex) => {
+                        const points =
+                          tier.points == null || tier.points === ""
+                            ? Number.NaN
+                            : Number(tier.points);
+                        return (
+                          <div
+                            key={
+                              tier.id ??
+                              `${tier.position ?? tierIndex}-${tier.label || tier.place || ""}`
+                            }
+                            className="td-tier-mini-row"
+                          >
+                            <span>
+                              {tier.label ||
+                                tier.place ||
+                                `Place ${tierIndex + 1}`}
+                            </span>
+                            <span>
+                              {Number.isFinite(points)
+                                ? `${points.toLocaleString()} PTS`
+                                : "Not specified"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <div className="td-fact">
+                  <div className="td-fact-label">MATCH FORMAT</div>
+                  <div className="td-fact-value">{cat.matchFormat}</div>
+                </div>
+                <div className="td-fact">
+                  <div className="td-fact-label">
+                    CATEGORY ENTRY FEE (MMK)
+                  </div>
+                  <div className="td-fact-value">{cat.entryFee}</div>
+                </div>
+                <div className="td-fact">
+                  <div className="td-fact-label">OFFICIAL SHUTTLE</div>
+                  <div className="td-fact-value">{cat.officialShuttle}</div>
+                </div>
+                {cat.seedsProtected && (
+                  <div className="td-fact">
+                    <div className="td-fact-label">SEEDS PROTECTED</div>
+                    <div className="td-fact-value">{cat.seedsProtected}</div>
                   </div>
                 )}
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  MATCH FORMAT
-                </div>
-                <div style={{ color: "#172033", fontWeight: "800" }}>
-                  {cat.matchFormat}
-                </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  CATEGORY ENTRY FEE (MMK)
-                </div>
-                <div style={{ color: "#172033", fontWeight: "800" }}>
-                  {cat.entryFee}
-                </div>
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  OFFICIAL SHUTTLE
-                </div>
-                <div style={{ color: "#172033", fontWeight: "800" }}>
-                  {cat.officialShuttle}
+                {cat.pairingType && (
+                  <div className="td-fact">
+                    <div className="td-fact-label">PAIRING TYPE</div>
+                    <div className="td-fact-value">{cat.pairingType}</div>
+                  </div>
+                )}
+                {cat.earlyVerify && (
+                  <div className="td-fact">
+                    <div className="td-fact-label">EARLY VERIFY</div>
+                    <div className="td-fact-value">{cat.earlyVerify}</div>
+                  </div>
+                )}
+                {cat.pairRule && (
+                  <div className="td-fact">
+                    <div className="td-fact-label">PAIR RULE</div>
+                    <div className="td-fact-value">{cat.pairRule}</div>
+                  </div>
+                )}
+                <div className="td-fact">
+                  <div className="td-fact-label">ENTRY STATUS</div>
+                  <div
+                    className={`td-fact-value is-entry ${cat.entryTone}`}
+                  >
+                    {cat.entryStatus}
+                  </div>
                 </div>
               </div>
 
-              {cat.seedsProtected && (
-                <div>
-                  <div
-                    style={{
-                      color: "#727987",
-                      fontWeight: "700",
-                      marginBottom: "3px",
-                      fontSize: "11px",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    SEEDS PROTECTED
-                  </div>
-                  <div style={{ color: "#172033", fontWeight: "800" }}>
-                    {cat.seedsProtected}
-                  </div>
-                </div>
-              )}
-              {cat.pairingType && (
-                <div>
-                  <div
-                    style={{
-                      color: "#727987",
-                      fontWeight: "700",
-                      marginBottom: "3px",
-                      fontSize: "11px",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    PAIRING TYPE
-                  </div>
-                  <div style={{ color: "#172033", fontWeight: "800" }}>
-                    {cat.pairingType}
-                  </div>
-                </div>
-              )}
-              {cat.earlyVerify && (
-                <div>
-                  <div
-                    style={{
-                      color: "#727987",
-                      fontWeight: "700",
-                      marginBottom: "3px",
-                      fontSize: "11px",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    EARLY VERIFY
-                  </div>
-                  <div style={{ color: "#172033", fontWeight: "800" }}>
-                    {cat.earlyVerify}
-                  </div>
-                </div>
-              )}
-              {cat.pairRule && (
-                <div>
-                  <div
-                    style={{
-                      color: "#727987",
-                      fontWeight: "700",
-                      marginBottom: "3px",
-                      fontSize: "11px",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    PAIR RULE
-                  </div>
-                  <div style={{ color: "#172033", fontWeight: "800" }}>
-                    {cat.pairRule}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <div
-                  style={{
-                    color: "#727987",
-                    fontWeight: "700",
-                    marginBottom: "3px",
-                    fontSize: "11px",
-                    letterSpacing: "0.5px",
-                  }}
+              {/* Enroll Button Row */}
+              <footer className="td-event-foot">
+                <button
+                  type="button"
+                  onClick={() => handleEnrollClick(cat)}
+                  disabled={
+                    cat.isClosed ||
+                    !isPlayer ||
+                    Boolean(cat.ineligibilityReason)
+                  }
+                  title={
+                    !isAuthenticated
+                      ? "Log in to enroll in this event."
+                      : !isPlayer
+                        ? "Tournament enrollment is available to player accounts only."
+                        : cat.ineligibilityReason || undefined
+                  }
+                  className="nyx-pg-btn nyx-pg-btn-red td-enroll-btn"
                 >
-                  ENTRY STATUS
-                </div>
-                <div style={{ color: "#087b59", fontWeight: "800" }}>
-                  {cat.entryStatus}
-                </div>
-              </div>
-            </div>
-
-            {/* Enroll Button Row */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "14px",
-                borderTop: "1px solid #f1f3f6",
-                paddingTop: "16px",
-              }}
-            >
-              <button
-                onClick={() => handleEnrollClick(cat)}
-                disabled={
-                  cat.isClosed || !isPlayer || Boolean(cat.ineligibilityReason)
-                }
-                title={
-                  !isAuthenticated
-                    ? "Log in to enroll in this event."
-                    : !isPlayer
-                      ? "Tournament enrollment is available to player accounts only."
-                      : cat.ineligibilityReason || undefined
-                }
-                style={{
-                  background:
-                    cat.isClosed || !isPlayer || cat.ineligibilityReason
-                      ? "#9ca3af"
-                      : "#ae1236",
-                  color: "#fff",
-                  border: "none",
-                  padding: "12px 24px",
-                  borderRadius: "10px",
-                  fontSize: "14px",
-                  fontWeight: "800",
-                  cursor:
-                    cat.isClosed || !isPlayer || cat.ineligibilityReason
-                      ? "not-allowed"
-                      : "pointer",
-                  boxShadow: "0 3px 12px rgba(174, 18, 54, 0.25)",
-                  transition: "background 0.2s",
-                }}
-              >
-                {cat.isClosed
-                  ? "Enrollment Closed"
-                  : !isAuthenticated
-                    ? "Log in to Enroll"
-                    : !isPlayer
-                      ? "Players Only"
-                      : cat.ineligibilityReason
-                        ? "Not Eligible"
-                        : cat.btnText}
-              </button>
-              {isPlayer && cat.ineligibilityReason && (
-                <span
-                  role="status"
-                  style={{
-                    color: "#b91c1c",
-                    fontSize: "12px",
-                    fontWeight: "700",
-                  }}
-                >
-                  {cat.ineligibilityReason}
-                </span>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+                  {cat.isClosed
+                    ? "Enrollment Closed"
+                    : !isAuthenticated
+                      ? "Log in to Enroll"
+                      : !isPlayer
+                        ? "Players Only"
+                        : cat.ineligibilityReason
+                          ? "Not Eligible"
+                          : cat.btnText}
+                </button>
+                {isPlayer && cat.ineligibilityReason && (
+                  <span role="status" className="td-ineligible">
+                    {cat.ineligibilityReason}
+                  </span>
+                )}
+              </footer>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

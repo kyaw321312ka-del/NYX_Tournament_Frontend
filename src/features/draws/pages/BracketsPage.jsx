@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  KeyboardArrowDownRounded,
+  RefreshRounded,
+  FormatListNumberedOutlined,
+} from "@mui/icons-material";
 import { getPublicCategoryDraw } from "../../matches/api/matchesApi";
 import NyxLoading from "../../../core/components/NyxLoading";
 import PublicErrorState from "../../../core/components/PublicErrorState";
-
-const cardStyle = {
-  background: "#fff",
-  border: "1px solid #e2e8f0",
-  borderRadius: "12px",
-  padding: "18px",
-};
 
 function getCategoryLabel(category) {
   const name = category.categoryName || category.name || "Category";
@@ -21,7 +19,9 @@ function getRoundName(round, index) {
     round?.name ||
     round?.roundName ||
     round?.title ||
-    (round?.roundNumber != null ? `Round ${round.roundNumber}` : `Round ${index + 1}`)
+    (round?.roundNumber != null
+      ? `Round ${round.roundNumber}`
+      : `Round ${index + 1}`)
   );
 }
 
@@ -74,8 +74,10 @@ function getWinnerSide(match) {
     match?.winnerPosition ??
     match?.result?.winnerSide;
   const normalizedWinner = String(winnerValue ?? "").toLowerCase();
-  if (["1", "participant1", "player1", "a"].includes(normalizedWinner)) return 1;
-  if (["2", "participant2", "player2", "b"].includes(normalizedWinner)) return 2;
+  if (["1", "participant1", "player1", "a"].includes(normalizedWinner))
+    return 1;
+  if (["2", "participant2", "player2", "b"].includes(normalizedWinner))
+    return 2;
 
   const winnerName =
     match?.winnerName ||
@@ -200,76 +202,66 @@ export default function BracketsSchedule({ tournament }) {
   }
 
   return (
-    <section style={{ display: "grid", gap: "14px" }}>
-      <div
-        style={{
-          ...cardStyle,
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "12px",
-        }}
-      >
-        <div>
-          <h2 style={{ margin: "0 0 4px", fontSize: "18px" }}>
-            Tournament Matches
-          </h2>
-          <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
-            Published match results and fixtures for {tournament?.title || "this tournament"}.
-          </p>
+    <section className="td-brackets">
+      <div className="td-card td-brackets-toolbar nyx-enter">
+        <div className="td-card-head">
+          <span className="td-card-icon" aria-hidden="true">
+            <FormatListNumberedOutlined />
+          </span>
+          <div>
+            <h2 className="td-card-title">Tournament Matches</h2>
+            <p className="td-card-desc">
+              Published match results and fixtures for{" "}
+              {tournament?.title || "this tournament"}.
+            </p>
+          </div>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
-          <label style={{ color: "#475569", fontSize: "11px", fontWeight: 700 }}>
-            Category
-            <select
-              value={selectedCategoryId}
-              onChange={handleCategoryChange}
-              disabled={categories.length === 0 || loading}
-              style={{
-                display: "block",
-                minWidth: "200px",
-                marginTop: "5px",
-                padding: "9px 10px",
-                border: "1px solid #cbd5e1",
-                borderRadius: "7px",
-                background: "#fff",
-                color: "#172033",
-                fontSize: "13px",
-              }}
-            >
-              {categories.length === 0 && <option value="">No categories</option>}
-              {categories.map((category) => (
-                <option key={category.id} value={String(category.id)}>
-                  {getCategoryLabel(category)}
-                </option>
-              ))}
-            </select>
+
+        <div className="td-brackets-controls">
+          <label className="nyx-field td-select-field" htmlFor="td-draw-category">
+            <span className="nyx-field-label">Category</span>
+            <span className="nyx-input-wrap td-select-wrap">
+              <select
+                id="td-draw-category"
+                className="nyx-input"
+                value={selectedCategoryId}
+                onChange={handleCategoryChange}
+                disabled={categories.length === 0 || loading}
+              >
+                {categories.length === 0 && (
+                  <option value="">No categories</option>
+                )}
+                {categories.map((category) => (
+                  <option key={category.id} value={String(category.id)}>
+                    {getCategoryLabel(category)}
+                  </option>
+                ))}
+              </select>
+              <KeyboardArrowDownRounded
+                className="td-select-caret"
+                aria-hidden="true"
+              />
+            </span>
           </label>
+
           <button
             type="button"
             onClick={() => setReloadKey((key) => key + 1)}
             disabled={!selectedCategoryId || loading}
-            style={{
-              alignSelf: "flex-end",
-              padding: "9px 12px",
-              border: "1px solid #cbd5e1",
-              borderRadius: "7px",
-              background: "#fff",
-              color: "#334155",
-              fontSize: "12px",
-              fontWeight: 700,
-              cursor: loading ? "wait" : "pointer",
-            }}
+            className="nyx-pg-btn td-ghost-btn"
           >
+            <RefreshRounded aria-hidden="true" />
             Refresh
           </button>
         </div>
       </div>
 
       {loading && (
-        <NyxLoading label="Loading published matches..." />
+        <div className="td-card td-state-card">
+          <NyxLoading label="Loading published matches..." />
+        </div>
       )}
+
       {error && (
         <PublicErrorState
           compact
@@ -280,13 +272,15 @@ export default function BracketsSchedule({ tournament }) {
           onRetry={() => setReloadKey((key) => key + 1)}
         />
       )}
+
       {!loading && !error && categories.length === 0 && (
-        <p role="status" style={{ ...cardStyle, color: "#64748b" }}>
+        <p role="status" className="td-empty-card">
           No categories are available for this tournament.
         </p>
       )}
+
       {!loading && !error && selectedCategoryId && rounds.length === 0 && (
-        <p role="status" style={{ ...cardStyle, color: "#64748b" }}>
+        <p role="status" className="td-empty-card">
           No published matches are available for this category yet.
         </p>
       )}
@@ -296,22 +290,15 @@ export default function BracketsSchedule({ tournament }) {
           <div
             role="group"
             aria-label="Filter matches by round"
-            style={{ display: "flex", flexWrap: "wrap", gap: "7px" }}
+            className="td-round-tabs"
           >
             <button
               type="button"
               onClick={() => setSelectedRound("all")}
               aria-pressed={selectedRound === "all"}
-              style={{
-                border: `1px solid ${selectedRound === "all" ? "#ae1236" : "#cbd5e1"}`,
-                borderRadius: "999px",
-                padding: "7px 12px",
-                background: selectedRound === "all" ? "#ae1236" : "#fff",
-                color: selectedRound === "all" ? "#fff" : "#475569",
-                fontSize: "11px",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+              className={`td-round-chip ${
+                selectedRound === "all" ? "is-active" : ""
+              }`}
             >
               All rounds
             </button>
@@ -321,16 +308,9 @@ export default function BracketsSchedule({ tournament }) {
                 type="button"
                 onClick={() => setSelectedRound(round.id)}
                 aria-pressed={selectedRound === round.id}
-                style={{
-                  border: `1px solid ${selectedRound === round.id ? "#ae1236" : "#cbd5e1"}`,
-                  borderRadius: "999px",
-                  padding: "7px 12px",
-                  background: selectedRound === round.id ? "#ae1236" : "#fff",
-                  color: selectedRound === round.id ? "#fff" : "#475569",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                className={`td-round-chip ${
+                  selectedRound === round.id ? "is-active" : ""
+                }`}
               >
                 {round.name}
               </button>
@@ -338,89 +318,74 @@ export default function BracketsSchedule({ tournament }) {
           </div>
 
           {visibleRounds.map((round) => (
-            <section key={round.id} style={cardStyle}>
-              <h3 style={{ margin: "0 0 12px", fontSize: "15px" }}>
-                {round.name}
-              </h3>
-              <div style={{ display: "grid", gap: "10px" }}>
+            <section key={round.id} className="td-card td-round-section">
+              <div className="td-round-head">
+                <h3>{round.name}</h3>
+                <span className="td-tag">
+                  {round.matches.length}{" "}
+                  {round.matches.length === 1 ? "match" : "matches"}
+                </span>
+              </div>
+
+              <div className="td-match-grid">
                 {round.matches.map((match, index) => {
                   const winnerSide = getWinnerSide(match);
                   const scores = getScores(match);
                   const status = String(
                     match.status || match.matchStatus || "Not scheduled",
                   ).replace(/[_-]+/g, " ");
-                  const scheduledAt = formatMatchDate(
-                    match.scheduledAt,
-                  );
+                  const scheduledAt = formatMatchDate(match.scheduledAt);
                   const location = match.location || "";
 
                   return (
                     <article
-                      key={match.id ?? match.matchId ?? `${round.id}-${index}`}
-                      style={{
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "9px",
-                        padding: "12px",
-                        background: "#f8fafc",
-                      }}
+                      key={
+                        match.id ?? match.matchId ?? `${round.id}-${index}`
+                      }
+                      className="td-match-card"
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          justifyContent: "space-between",
-                          gap: "6px",
-                          marginBottom: "9px",
-                          color: "#64748b",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          textTransform: "capitalize",
-                        }}
-                      >
-                        <span>Match {index + 1}</span>
-                        <span>
-                          {[scheduledAt, location, status].filter(Boolean).join(" · ")}
+                      <div className="td-match-head">
+                        <span className="td-match-no">
+                          Match {index + 1}
+                        </span>
+                        <span className="td-match-meta">
+                          {[scheduledAt, location, status]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       </div>
-                      {[1, 2].map((side) => (
-                        <div
-                          key={side}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "8px",
-                            padding: "7px 9px",
-                            marginTop: side === 2 ? "4px" : 0,
-                            borderRadius: "6px",
-                            background: winnerSide === side ? "#dcfce7" : "#fff",
-                            color: winnerSide === side ? "#166534" : "#334155",
-                            fontSize: "13px",
-                            fontWeight: winnerSide === side ? 800 : 600,
-                          }}
-                        >
-                          <span>{getParticipantName(match, side)}</span>
-                          {scores.length > 0 && (
-                            <span
-                              aria-label={`Game scores ${scores.map((score) => `${score.score1}-${score.score2}`).join(", ")}`}
-                              style={{
-                                display: "flex",
-                                gap: "8px",
-                                flexShrink: 0,
-                                color: "#475569",
-                                fontSize: "11px",
-                                fontVariantNumeric: "tabular-nums",
-                              }}
-                            >
-                              {scores.map((score) => (
-                                <span key={score.game}>
-                                  {side === 1 ? score.score1 : score.score2}
-                                </span>
-                              ))}
+
+                      <div className="td-match-sides">
+                        {[1, 2].map((side) => (
+                          <div
+                            key={side}
+                            className={`td-match-side ${
+                              winnerSide === side ? "is-winner" : ""
+                            }`}
+                          >
+                            <span className="td-match-player">
+                              {getParticipantName(match, side)}
                             </span>
-                          )}
-                        </div>
-                      ))}
+                            {scores.length > 0 && (
+                              <span
+                                className="td-match-scores"
+                                aria-label={`Game scores ${scores
+                                  .map(
+                                    (score) =>
+                                      `${score.score1}-${score.score2}`,
+                                  )
+                                  .join(", ")}`}
+                              >
+                                {scores.map((score) => (
+                                  <span key={score.game}>
+                                    {side === 1 ? score.score1 : score.score2}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </article>
                   );
                 })}

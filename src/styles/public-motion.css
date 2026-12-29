@@ -174,84 +174,6 @@
   animation: nyxFooterShimmer 9s linear infinite;
 }
 
-/* ---------- Tournament details ---------- */
-
-.nyx-public .nyx-detail-hero {
-  animation: nyxHeroReveal 720ms var(--nyx-motion-ease) backwards;
-  transform-origin: center;
-}
-
-.nyx-public .nyx-detail-hero-image {
-  animation: nyxDetailImageIn 1400ms var(--nyx-motion-ease) backwards;
-}
-
-.nyx-public .nyx-detail-hero-copy {
-  animation: nyxHeroCopyIn 760ms var(--nyx-motion-ease) 220ms backwards;
-}
-
-.nyx-public .nyx-detail-status {
-  animation: nyxBadgePop 560ms var(--nyx-motion-spring) 140ms backwards;
-}
-
-.nyx-public .nyx-detail-stat {
-  transition:
-    transform 280ms var(--nyx-motion-ease),
-    box-shadow 280ms ease,
-    border-color 280ms ease;
-}
-
-.nyx-public .nyx-detail-stat:hover {
-  border-color: #f3d9df !important;
-  box-shadow: 0 14px 32px rgb(20 30 50 / 8%) !important;
-  transform: translateY(-4px);
-}
-
-.nyx-public .nyx-detail-tabs {
-  position: relative;
-}
-
-.nyx-public .nyx-detail-tab {
-  position: relative;
-  border: 0;
-  border-radius: 8px 8px 0 0;
-  background: transparent;
-  transition:
-    color 220ms ease,
-    background 220ms ease;
-}
-
-.nyx-public .nyx-detail-tab::after {
-  position: absolute;
-  right: 14px;
-  bottom: -1px;
-  left: 14px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: #ae1236;
-  content: "";
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform 300ms var(--nyx-motion-ease);
-}
-
-.nyx-public .nyx-detail-tab:hover {
-  background: #fff3f5;
-  color: #ae1236 !important;
-}
-
-.nyx-public .nyx-detail-tab.is-active::after {
-  transform: scaleX(1);
-}
-
-.nyx-public .nyx-detail-tab:focus-visible {
-  outline: 2px solid #ae1236;
-  outline-offset: -2px;
-}
-
-.nyx-public .nyx-tab-panel {
-  min-width: 0;
-}
-
 /* ---------- Public matches ---------- */
 
 .nyx-public .nyx-matches-page .category-tabs .category-tab {
@@ -1130,59 +1052,6 @@
   margin-bottom: 24px;
 }
 
-.nyx-public .nyx-detail-error {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 72vh;
-  padding: 36px 20px;
-  background: #f7f8fa;
-  box-sizing: border-box;
-}
-
-.nyx-public .nyx-detail-error .nyx-error-state {
-  max-width: 780px;
-}
-
-.nyx-public .nyx-detail-loading {
-  display: grid;
-  min-height: 72vh;
-  padding: 24px;
-  background: #f7f8fa;
-  box-sizing: border-box;
-  place-items: center;
-}
-
-.nyx-public .nyx-error-secondary {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #596170;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgb(89 97 112 / 35%);
-  text-underline-offset: 3px;
-  cursor: pointer;
-  transition:
-    color 220ms ease,
-    background 220ms ease;
-}
-
-.nyx-public .nyx-error-secondary:hover {
-  background: #fff0f2;
-  color: #ae1236;
-}
-
-.nyx-public .nyx-error-secondary:focus-visible {
-  outline: 2px solid #ae1236;
-  outline-offset: 2px;
-}
-
 .nyx-public .nyx-footer .nyx-error-state.is-compact {
   width: min(100%, 330px);
   border-color: rgb(248 113 113 / 26%);
@@ -1450,10 +1319,6 @@
   .nyx-public .nyx-matches-page .modal-backdrop,
   .nyx-public .nyx-matches-page .bracket-modal,
   .nyx-public .nyx-matches-page .toast-message,
-  .nyx-public .nyx-detail-hero,
-  .nyx-public .nyx-detail-hero-image,
-  .nyx-public .nyx-detail-hero-copy,
-  .nyx-public .nyx-detail-status,
   .nyx-public .nyx-leaderboard-page .leaderboard-top-controls,
   .nyx-public .nyx-leaderboard-page .rankings-card-box,
   .nyx-public .nyx-leaderboard-page .podium-card.nyx-stagger-item,
@@ -1479,7 +1344,6 @@
     transition: none !important;
   }
 
-  .nyx-public .nyx-detail-stat:hover,
   .nyx-public .nyx-matches-page .category-tab:hover,
   .nyx-public .nyx-matches-page .tournament-select-custom:hover,
   .nyx-public .nyx-matches-page .bracket-button:hover,

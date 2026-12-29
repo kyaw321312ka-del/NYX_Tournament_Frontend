@@ -415,7 +415,7 @@ export default function Home() {
                 </span>
                 <span>
                   <strong>{players.length}</strong>
-                  <small>Registered players</small>
+                  <small>Active players</small>
                 </span>
               </div>
             )}
