@@ -7,7 +7,7 @@ export async function getPublicPlayers() {
       page: String(page),
       pageSize: String(pageSize),
     });
-    const response = await apiRequest(`/users/players?${query}`, {
+    const response = await apiRequest(`/players/verified?${query}`, {
       authenticated: false,
     });
 
