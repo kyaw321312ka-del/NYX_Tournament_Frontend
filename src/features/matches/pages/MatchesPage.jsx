@@ -3001,6 +3001,7 @@ export default function MatchesManagementPage() {
                 color: "#0f172a",
                 boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
               }}
+              className="matches-bracket-print"
             >
               <div
                 style={{
@@ -3023,7 +3024,26 @@ export default function MatchesManagementPage() {
                       : "Bracket and match data loaded from the selected draw. Long player and team names wrap inside each match."}
                   </p>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                <div
+                  className="matches-bracket-toolbar"
+                  style={{ display: "flex", alignItems: "center", gap: "7px" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedBracketRound("All");
+                      window.requestAnimationFrame(() => window.print());
+                    }}
+                    style={{
+                      ...buttonStyle,
+                      padding: "8px 11px",
+                      backgroundColor: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      color: "#334155",
+                    }}
+                  >
+                    Print bracket
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -3094,6 +3114,7 @@ export default function MatchesManagementPage() {
               </div>
               {rounds.length > 0 && (
                 <div
+                  className="matches-bracket-round-filters"
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -3252,6 +3273,7 @@ export default function MatchesManagementPage() {
                           </span>
                         </div>
                         <div
+                          className="matches-bracket-canvas"
                           style={{
                             overflowX: "auto",
                             padding: "12px",
@@ -3350,6 +3372,7 @@ export default function MatchesManagementPage() {
                 </div>
               ) : (
                 <div
+                  className="matches-bracket-canvas"
                   style={{
                     display: "flex",
                     alignItems: "stretch",

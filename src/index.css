@@ -28,3 +28,60 @@ body,
   min-height: 0;
   overscroll-behavior-y: contain;
 }
+
+@page {
+  size: landscape;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .admin-dashboard-layout,
+  .admin-dashboard-content {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .matches-bracket-print,
+  .matches-bracket-print * {
+    visibility: visible !important;
+  }
+
+  .matches-bracket-print {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: max-content !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .matches-bracket-toolbar,
+  .matches-bracket-round-filters {
+    display: none !important;
+  }
+
+  .matches-bracket-canvas {
+    width: max-content !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+}
