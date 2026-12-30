@@ -167,6 +167,46 @@ function getRegistrationId(registration) {
   );
 }
 
+function getRegistrationMemberIds(registration) {
+  const source = registration?.registration || registration;
+  const members = Array.isArray(registration?.members)
+    ? registration.members
+    : Array.isArray(source?.members)
+      ? source.members
+      : [];
+  const memberIds = members
+    .map((member) => {
+      const person = member?.user || member?.player || member;
+      return (
+        person?.userId ??
+        person?.id ??
+        member?.userId ??
+        member?.playerId ??
+        null
+      );
+    })
+    .filter((id) => id != null)
+    .map(String);
+
+  if (memberIds.length > 0) return [...new Set(memberIds)];
+
+  const person =
+    source?.user ||
+    source?.creator ||
+    source?.player ||
+    registration?.user ||
+    registration?.creator ||
+    registration?.player;
+  const personId =
+    person?.userId ??
+    person?.id ??
+    source?.userId ??
+    source?.creatorId ??
+    registration?.userId ??
+    registration?.creatorId;
+  return personId == null ? [] : [String(personId)];
+}
+
 function getRegistrationUser(registration) {
   const source = registration?.registration || registration;
   const firstMember = Array.isArray(registration?.members)
@@ -1246,6 +1286,30 @@ export default function MatchesManagementPage() {
     2,
     2 ** Math.ceil(Math.log2(Math.max(eligibleRegistrations.length, 2))),
   );
+  const registrationsByPlayerId = new Map();
+  eligibleRegistrations.forEach((registration) => {
+    const registrationId = getRegistrationId(registration);
+    getRegistrationMemberIds(registration).forEach((playerId) => {
+      const registrationIds =
+        registrationsByPlayerId.get(playerId) || new Set();
+      if (registrationId != null) registrationIds.add(String(registrationId));
+      registrationsByPlayerId.set(playerId, registrationIds);
+    });
+  });
+  const duplicatePlayerIds = new Set(
+    [...registrationsByPlayerId]
+      .filter(([, registrationIds]) => registrationIds.size > 1)
+      .map(([playerId]) => playerId),
+  );
+  const duplicatePlayers = eligibleRegistrations.filter((registration) =>
+    getRegistrationMemberIds(registration).some((playerId) =>
+      duplicatePlayerIds.has(playerId),
+    ),
+  );
+  const hasDuplicatePlayers = duplicatePlayerIds.size > 0;
+  const duplicatePlayerNames = [
+    ...new Set(duplicatePlayers.map(getRegistrationName)),
+  ];
   const assignedEntries = eligibleRegistrations
     .map((registration) => ({
       registrationId: getRegistrationId(registration),
@@ -1277,11 +1341,16 @@ export default function MatchesManagementPage() {
       !occupiedPositions.has(secondPosition),
   );
   const canAssignAndPublish =
-    hasCompleteUniqueAssignments && emptyFirstRoundPairs.length === 0;
+    hasCompleteUniqueAssignments &&
+    emptyFirstRoundPairs.length === 0 &&
+    !hasDuplicatePlayers;
   const canPublishCurrentDraft =
     canAssignAndPublish && !drawRegistrationSetChanged;
 
   function getAssignmentErrorMessage() {
+    if (hasDuplicatePlayers) {
+      return "Each player can appear only once in a category bracket. Resolve the duplicate registrations and create a fresh draft.";
+    }
     if (
       hasCompleteUniqueAssignments &&
       emptyFirstRoundPairs.length > 0
@@ -1379,8 +1448,12 @@ export default function MatchesManagementPage() {
       !selectedCategoryId ||
       loadingCategory ||
       eligibleRegistrations.length < 2 ||
+      hasDuplicatePlayers ||
       isFinalized
     ) {
+      if (hasDuplicatePlayers) {
+        setActionError(getAssignmentErrorMessage());
+      }
       if (isFinalized) {
         setActionError(
           "Results are finalized for this category. A new draft cannot be created.",
@@ -1427,6 +1500,10 @@ export default function MatchesManagementPage() {
 
   async function handleSaveAssignments() {
     if (!drawId) return;
+    if (hasDuplicatePlayers) {
+      setActionError(getAssignmentErrorMessage());
+      return;
+    }
     if (eligibleRegistrations.length < 2) {
       setActionError(
         "A draw needs at least two confirmed registrations.",
@@ -1460,6 +1537,10 @@ export default function MatchesManagementPage() {
   }
 
   function handleAutoAssign() {
+    if (hasDuplicatePlayers) {
+      setActionError(getAssignmentErrorMessage());
+      return;
+    }
     if (eligibleRegistrations.length < 2) {
       setActionError(
         "A draw needs at least two confirmed registrations before positions can be assigned.",
@@ -1499,6 +1580,10 @@ export default function MatchesManagementPage() {
   async function handlePublishDraw() {
     if (!drawId) {
       setActionError("Select a category with a draft draw before publishing.");
+      return;
+    }
+    if (hasDuplicatePlayers) {
+      setActionError(getAssignmentErrorMessage());
       return;
     }
     if (eligibleRegistrations.length < 2) {
@@ -2261,7 +2346,13 @@ export default function MatchesManagementPage() {
               onClick={handlePublishDraw}
               disabled={
                 busyAction !== "" ||
-                loadingCategory
+                loadingCategory ||
+                hasDuplicatePlayers
+              }
+              title={
+                hasDuplicatePlayers
+                  ? "Resolve duplicate player registrations before publishing."
+                  : undefined
               }
               style={{
                 ...buttonStyle,
@@ -2549,7 +2640,8 @@ export default function MatchesManagementPage() {
                   disabled={
                     busyAction !== "" ||
                     loadingCategory ||
-                    eligibleRegistrations.length < 2
+                    eligibleRegistrations.length < 2 ||
+                    hasDuplicatePlayers
                   }
                   style={buttonStyle}
                 >
@@ -2564,6 +2656,27 @@ export default function MatchesManagementPage() {
                 </button>
               )}
             </div>
+            {hasDuplicatePlayers && (
+              <p
+                role="alert"
+                style={{
+                  margin: "0 0 14px",
+                  padding: "12px 14px",
+                  border: "1px solid #fecaca",
+                  borderRadius: "8px",
+                  backgroundColor: "#fef2f2",
+                  color: "#b91c1c",
+                  fontSize: "12px",
+                  lineHeight: 1.5,
+                }}
+              >
+                Each player can appear only once in a category bracket. These
+                players have multiple eligible registrations:{" "}
+                <strong>{duplicatePlayerNames.join(", ")}</strong>. Resolve
+                the duplicates in Enrollments, then refresh and create a fresh
+                draft. Existing published or finalized draws are unchanged.
+              </p>
+            )}
             {draw && !isPublished && (
               <p
                 style={{
@@ -2720,7 +2833,10 @@ export default function MatchesManagementPage() {
                                     [key]: event.target.value,
                                   }));
                                 }}
-                                disabled={drawRegistrationSetChanged}
+                                disabled={
+                                  drawRegistrationSetChanged ||
+                                  hasDuplicatePlayers
+                                }
                                 style={inputStyle}
                               >
                                 <option value="">Not assigned</option>
@@ -2771,7 +2887,11 @@ export default function MatchesManagementPage() {
                 <button
                   type="button"
                   onClick={handleAutoAssign}
-                  disabled={busyAction !== "" || loadingCategory}
+                  disabled={
+                    busyAction !== "" ||
+                    loadingCategory ||
+                    hasDuplicatePlayers
+                  }
                   style={{ ...buttonStyle, backgroundColor: "#334155" }}
                 >
                   Auto-assign positions
@@ -2792,7 +2912,9 @@ export default function MatchesManagementPage() {
                   type="button"
                   onClick={handlePublishDraw}
                   disabled={
-                    busyAction !== "" || loadingCategory
+                    busyAction !== "" ||
+                    loadingCategory ||
+                    hasDuplicatePlayers
                   }
                   style={{ ...buttonStyle, backgroundColor: "#15803d" }}
                 >
