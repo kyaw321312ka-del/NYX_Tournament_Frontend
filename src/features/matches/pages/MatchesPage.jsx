@@ -49,14 +49,23 @@ const inputStyle = {
 };
 
 const BRACKET_COLUMN_WIDTH = 250;
-const BRACKET_COLUMN_GAP = 32;
+const BRACKET_COLUMN_GAP = 42;
 const BRACKET_TRACK_WIDTH =
   BRACKET_COLUMN_WIDTH + BRACKET_COLUMN_GAP;
-const BRACKET_MATCH_HEIGHT = 68;
-const BRACKET_MATCH_BASE_GAP = 8;
+const BRACKET_MATCH_HEIGHT = 108;
+const BRACKET_MATCH_BASE_GAP = 14;
 const BRACKET_MATCH_BASE_PITCH =
   BRACKET_MATCH_HEIGHT + BRACKET_MATCH_BASE_GAP;
+const BRACKET_HEADER_HEIGHT = 38;
 const THIRD_PLACE_FILTER = "__third_place_match__";
+const BRACKET_SECTION_THEMES = {
+  winners: { color: "#15803d", soft: "#f0fdf4", border: "#bbf7d0" },
+  losers: { color: "#b45309", soft: "#fffbeb", border: "#fde68a" },
+  finals: { color: "#be123c", soft: "#fff1f2", border: "#fecdd3" },
+  other: { color: "#475569", soft: "#f8fafc", border: "#e2e8f0" },
+};
+const BRACKET_PRINT_PAGE_WIDTH = 1040;
+const BRACKET_PRINT_PAGE_HEIGHT = 600;
 const INVITATION_STATUS_OPTIONS = [
   "all",
   "pending",
@@ -642,6 +651,15 @@ function getMatchStatus(match) {
   return status;
 }
 
+function getBracketStatusMeta(match) {
+  const status = getMatchStatus(match);
+  if (status === "completed") return { label: "Final", tone: "completed" };
+  if (status === "playing") return { label: "Live", tone: "playing" };
+  if (status === "bye") return { label: "Bye", tone: "bye" };
+  if (status === "walkover") return { label: "Walkover", tone: "walkover" };
+  return { label: "Pending", tone: "pending" };
+}
+
 function getMatchGames(match) {
   const games = Array.isArray(match.result?.games)
     ? match.result.games
@@ -885,10 +903,12 @@ export default function MatchesManagementPage() {
   const [adminInvitationsError, setAdminInvitationsError] = useState("");
   const [selectedBracketRound, setSelectedBracketRound] = useState("All");
   const [bracketZoom, setBracketZoom] = useState(1);
+  const [printLayout, setPrintLayout] = useState("sheets");
   const [participantSearch, setParticipantSearch] = useState("");
   const createDrawInProgress = useRef(false);
   const categorySelectorRef = useRef(null);
   const categoryOptionsRef = useRef(null);
+  const bracketPrintRef = useRef(null);
   const [showCategoryOptions, setShowCategoryOptions] = useState(false);
 
   useEffect(() => {
@@ -1296,6 +1316,56 @@ export default function MatchesManagementPage() {
       .map((section) => byId.get(section.id))
       .filter((section) => section.rounds.length > 0);
   }, [rounds]);
+
+  useEffect(() => {
+    const root = bracketPrintRef.current;
+    if (!root) return undefined;
+
+    function updatePrintScale() {
+      const body = root.querySelector(".matches-bracket-print-body");
+      if (!body) return;
+      const zoomNodes = [...root.querySelectorAll(".matches-bracket-zoom")];
+      const previousBodyZoom = body.style.zoom;
+      const previousZoomValues = zoomNodes.map((node) => node.style.zoom);
+
+      body.style.zoom = "1";
+      zoomNodes.forEach((node) => {
+        node.style.zoom = "1";
+      });
+
+      try {
+        const rects = zoomNodes.map((node) => node.getBoundingClientRect());
+        const widestContent = rects.reduce(
+          (widest, rect) => Math.max(widest, rect.width),
+          0,
+        );
+        const naturalWidth = Math.max(320, widestContent + 24);
+        const naturalHeight = Math.max(120, body.scrollHeight + 16);
+        const scale = Math.min(
+          1,
+          BRACKET_PRINT_PAGE_WIDTH / naturalWidth,
+          BRACKET_PRINT_PAGE_HEIGHT / naturalHeight,
+        );
+        root.style.setProperty(
+          "--print-scale",
+          String(Math.max(0.35, Number(scale.toFixed(3)))),
+        );
+      } finally {
+        body.style.zoom = previousBodyZoom;
+        zoomNodes.forEach((node, index) => {
+          node.style.zoom = previousZoomValues[index];
+        });
+      }
+    }
+
+    updatePrintScale();
+    window.addEventListener("beforeprint", updatePrintScale);
+    window.addEventListener("resize", updatePrintScale);
+    return () => {
+      window.removeEventListener("beforeprint", updatePrintScale);
+      window.removeEventListener("resize", updatePrintScale);
+    };
+  }, [draw, isDoubleElimination, selectedBracketRound]);
 
   const drawId = getDrawId(draw);
   const drawRegistrationIds = getDrawRegistrationIds(draw);
@@ -1875,7 +1945,7 @@ export default function MatchesManagementPage() {
         ? "Draft"
         : "No draw";
 
-  function renderBracketMatch(match, index, roundName, compact = false) {
+  function renderBracketMatch(match, index, roundName) {
     const matchId = match.id ?? match.matchId ?? index + 1;
     const sourceRoundIndex = rounds.findIndex(
       ([sourceRoundName]) => sourceRoundName === roundName,
@@ -1905,20 +1975,65 @@ export default function MatchesManagementPage() {
       (sourceRoundIndex === 0 ? index * 2 + 2 : null);
     const winnerSide = getWinnerSide(match);
     const isExplicitBye = isByeMatch(match);
-    const firstDisplayLabel =
-      firstPosition == null ? first : `#${firstPosition} ${first}`;
     const secondLabel = isExplicitBye ? "BYE" : second;
-    const secondDisplayLabel =
-      secondPosition == null ? secondLabel : `#${secondPosition} ${secondLabel}`;
-    const canOpenScore =
-      isPublished && canPlayMatch && !isFinalized;
+    const games = getMatchGames(match).filter(
+      (game) =>
+        String(game.participant1Score ?? "").trim() !== "" &&
+        String(game.participant2Score ?? "").trim() !== "",
+    );
+    const firstGameWins = games.filter(
+      (game) => Number(game.participant1Score) > Number(game.participant2Score),
+    ).length;
+    const secondGameWins = games.filter(
+      (game) => Number(game.participant2Score) > Number(game.participant1Score),
+    ).length;
+    const scoreSummary = games
+      .map(
+        (game) =>
+          `${game.participant1Score}-${game.participant2Score}`,
+      )
+      .join(", ");
+    const statusMeta = isExplicitBye
+      ? { label: "Bye", tone: "bye" }
+      : getBracketStatusMeta(match);
+    const canOpenScore = isPublished && canPlayMatch && !isFinalized;
+    const rows = [
+      {
+        side: 1,
+        name: first,
+        position: firstPosition,
+        isBye: first === "BYE",
+        gameWins: firstGameWins,
+      },
+      {
+        side: 2,
+        name: secondLabel,
+        position: secondPosition,
+        isBye: isExplicitBye || secondLabel === "BYE",
+        gameWins: secondGameWins,
+      },
+    ];
 
     return (
       <article
         key={`${roundName}-${matchId}-${index}`}
+        className={`matches-bracket-match${canOpenScore ? " is-clickable" : ""}`}
         role={canOpenScore ? "button" : undefined}
         tabIndex={canOpenScore ? 0 : undefined}
-        aria-label={canOpenScore ? `Enter result for match ${matchId}` : undefined}
+        aria-label={
+          canOpenScore
+            ? `Enter result for match ${matchId}: ${first} versus ${secondLabel}`
+            : `Match ${matchId}: ${first} versus ${secondLabel}`
+        }
+        title={
+          canOpenScore
+            ? `Match #${matchId} — click to enter result${
+                scoreSummary ? ` (${scoreSummary})` : ""
+              }`
+            : scoreSummary
+              ? `Match #${matchId} (${scoreSummary})`
+              : undefined
+        }
         onClick={() => canOpenScore && openScoreEditor(match)}
         onKeyDown={(event) => {
           if (
@@ -1929,74 +2044,150 @@ export default function MatchesManagementPage() {
             openScoreEditor(match);
           }
         }}
-        style={{
-          height: compact ? "auto" : `${BRACKET_MATCH_HEIGHT}px`,
-          minHeight: compact ? `${BRACKET_MATCH_HEIGHT}px` : undefined,
-          boxSizing: "border-box",
-          display: "flex",
-          flexDirection: "column",
-          gap: "4px",
-          padding: compact ? "6px" : 0,
-          border: compact ? "1px solid #dbe3eb" : "none",
-          borderRadius: compact ? "8px" : 0,
-          backgroundColor: compact ? "#ffffff" : "transparent",
-          boxShadow: compact ? "0 1px 3px rgba(15,23,42,0.06)" : "none",
-          cursor: canOpenScore ? "pointer" : "default",
-        }}
+        style={{ height: `${BRACKET_MATCH_HEIGHT}px` }}
       >
-        {compact && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: "8px",
-              color: "#64748b",
-              fontSize: "10px",
-              fontWeight: 700,
-            }}
+        <div className="matches-bracket-match-head">
+          <span className="matches-bracket-match-id">Match #{matchId}</span>
+          <span
+            className={`matches-bracket-status is-${statusMeta.tone}`}
           >
-            <span>Match #{matchId}</span>
-            <span>{getMatchStatus(match)}</span>
-          </div>
-        )}
-        {[firstDisplayLabel, secondDisplayLabel].map(
-          (label, participantIndex) => (
-            <div
-              key={`${participantIndex}-${label}`}
-              style={{
-                height: "32px",
-                flex: "0 0 32px",
-                boxSizing: "border-box",
-                display: "flex",
-                alignItems: "center",
-                padding: "0 8px",
-                borderRadius: "4px",
-                backgroundColor:
-                  winnerSide === participantIndex + 1 ? "#86efac" : "#536b7e",
-                color: winnerSide === participantIndex + 1 ? "#14532d" : "#ffffff",
-                fontSize: "13px",
-                fontWeight: 700,
-                overflow: "hidden",
-              }}
-              title={`Match #${matchId}: ${label}`}
-            >
-              <span
-                style={{
-                  display: "-webkit-box",
-                  WebkitBoxOrient: "vertical",
-                  WebkitLineClamp: 2,
-                  overflow: "hidden",
-                  overflowWrap: "anywhere",
-                  lineHeight: "14px",
-                }}
+            {statusMeta.label}
+          </span>
+        </div>
+        <div className="matches-bracket-match-rows">
+          {rows.map((row) => {
+            const isWinner = winnerSide === row.side;
+            const isPlaceholder = row.name === "Awaiting player";
+            return (
+              <div
+                key={row.side}
+                className={`matches-bracket-row${
+                  isWinner ? " is-winner" : ""
+                }${isPlaceholder ? " is-placeholder" : ""}${
+                  row.isBye ? " is-bye" : ""
+                }`}
+                title={`Match #${matchId}: ${row.name}${
+                  scoreSummary ? ` — ${scoreSummary}` : ""
+                }`}
               >
-                {winnerSide === participantIndex + 1 ? "✓ " : ""}
-                {label}
-              </span>
-            </div>
-          ),
+                {row.position != null && !row.isBye && (
+                  <span className="matches-bracket-seed">
+                    {row.position}
+                  </span>
+                )}
+                <span className="matches-bracket-name">{row.name}</span>
+                {games.length > 0 ? (
+                  <span
+                    className={`matches-bracket-score${
+                      isWinner ? " is-winner" : ""
+                    }`}
+                  >
+                    {row.gameWins}
+                  </span>
+                ) : isWinner ? (
+                  <span className="matches-bracket-win-mark" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        {canOpenScore && (
+          <span className="matches-bracket-match-hint">
+            Enter result
+          </span>
         )}
       </article>
+    );
+  }
+
+  function renderChampionshipConnectors(baseY = 0) {
+    return (
+      <svg aria-hidden="true" className="matches-bracket-connectors">
+        {championshipRounds.map(([roundName, roundMatches], roundIndex) => {
+          if (roundIndex >= championshipRounds.length - 1) {
+            return null;
+          }
+          const nextRoundMatches =
+            championshipRounds[roundIndex + 1]?.[1] || [];
+          const cardGap = getBracketMatchGap(roundIndex);
+          const nextCardGap = getBracketMatchGap(roundIndex + 1);
+          const cardPitch = BRACKET_MATCH_HEIGHT + cardGap;
+          const nextCardPitch = BRACKET_MATCH_HEIGHT + nextCardGap;
+          const roundPadding = getBracketRoundPadding(roundIndex);
+          const nextRoundPadding = getBracketRoundPadding(roundIndex + 1);
+          const sourceX =
+            roundIndex * BRACKET_TRACK_WIDTH + BRACKET_COLUMN_WIDTH;
+          const targetX = (roundIndex + 1) * BRACKET_TRACK_WIDTH;
+          const joinX = sourceX + BRACKET_COLUMN_GAP / 2;
+          const radius = 10;
+
+          return roundMatches
+            .filter((_, index) => index % 2 === 0)
+            .map((_, pairIndex) => {
+              const sourceIndex = pairIndex * 2;
+              const sourceMatch = roundMatches[sourceIndex];
+              const pairedMatch = roundMatches[sourceIndex + 1];
+              if (!sourceMatch && !pairedMatch) return null;
+              const firstY =
+                baseY +
+                roundPadding +
+                sourceIndex * cardPitch +
+                BRACKET_MATCH_HEIGHT / 2;
+              const secondY =
+                baseY +
+                roundPadding +
+                (sourceIndex + 1) * cardPitch +
+                BRACKET_MATCH_HEIGHT / 2;
+              const targetY =
+                baseY +
+                nextRoundPadding +
+                pairIndex * nextCardPitch +
+                BRACKET_MATCH_HEIGHT / 2;
+              const topY = Math.min(firstY, secondY);
+              const bottomY = pairedMatch
+                ? Math.max(firstY, secondY)
+                : firstY;
+              const targetYWithinNext =
+                pairIndex < nextRoundMatches.length
+                  ? targetY
+                  : (topY + bottomY) / 2;
+
+              if (!pairedMatch) {
+                const delta = targetYWithinNext - firstY;
+                const path =
+                  Math.abs(delta) < 0.5
+                    ? `M ${sourceX} ${firstY} H ${targetX}`
+                    : `M ${sourceX} ${firstY} H ${joinX - radius} Q ${joinX} ${firstY} ${joinX} ${
+                        firstY + Math.sign(delta) * radius
+                      } V ${targetYWithinNext - Math.sign(delta) * radius} Q ${joinX} ${targetYWithinNext} ${
+                        joinX + radius
+                      } ${targetYWithinNext} H ${targetX}`;
+                return (
+                  <path
+                    key={`${roundName}-connector-${pairIndex}`}
+                    d={path}
+                  />
+                );
+              }
+
+              const midY = (firstY + secondY) / 2;
+              const topPath = `M ${sourceX} ${firstY} H ${joinX - radius} Q ${joinX} ${firstY} ${joinX} ${
+                firstY + radius
+              } V ${midY - radius} Q ${joinX} ${midY} ${joinX + radius} ${midY} H ${targetX}`;
+              const bottomPath = `M ${sourceX} ${secondY} H ${joinX - radius} Q ${joinX} ${secondY} ${joinX} ${
+                secondY - radius
+              } V ${midY + radius} Q ${joinX} ${midY} ${joinX + radius} ${midY} H ${targetX}`;
+              return (
+                <g key={`${roundName}-connector-${pairIndex}`}>
+                  <path d={topPath} />
+                  <path d={bottomPath} />
+                </g>
+              );
+            });
+        })}
+      </svg>
     );
   }
 
@@ -2004,69 +2195,33 @@ export default function MatchesManagementPage() {
     thirdPlaceMatches.length > 0 &&
     (selectedBracketRound === "All" ||
       selectedBracketRound === THIRD_PLACE_FILTER) && (
-      <section
-        aria-label="Third-place match"
-        style={{
-          marginTop: "12px",
-          padding: "14px",
-          border: "1px solid #f1d7a8",
-          borderLeft: "4px solid #b7791f",
-          borderRadius: "10px",
-          backgroundColor: "#fffbeb",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "8px",
-            marginBottom: "12px",
-          }}
-        >
-          <span
-            style={{
-              padding: "4px 8px",
-              borderRadius: "999px",
-              backgroundColor: "#fef3c7",
-              color: "#92400e",
-              fontSize: "10px",
-              fontWeight: 800,
-              letterSpacing: "0.04em",
-            }}
-          >
-            BRONZE MEDAL
+      <section aria-label="Third-place match" className="matches-bracket-third">
+        <div className="matches-bracket-third-head">
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span className="matches-bracket-third-medal" aria-hidden="true">
+              3
+            </span>
+            <div>
+              <span className="matches-bracket-third-eyebrow">
+                Bronze medal match
+              </span>
+              <h3 className="matches-bracket-third-title">
+                Third-place match
+              </h3>
+            </div>
+          </div>
+          <span className="matches-bracket-third-count">
+            {thirdPlaceMatches.length}{" "}
+            {thirdPlaceMatches.length === 1 ? "match" : "matches"}
           </span>
-          <h3
-            style={{
-              margin: 0,
-              color: "#78350f",
-              fontSize: "14px",
-            }}
-          >
-            Third-place match
-          </h3>
         </div>
-        <p
-          style={{
-            margin: "0 0 12px",
-            color: "#854d0e",
-            fontSize: "12px",
-            lineHeight: 1.5,
-          }}
-        >
+        <p className="matches-bracket-third-copy">
           The two semifinal losers play here; the winner finishes in third
           place.
         </p>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 250px))",
-            gap: "10px",
-          }}
-        >
+        <div className="matches-bracket-third-grid">
           {thirdPlaceMatches.map((match, index) =>
-            renderBracketMatch(match, index, getRoundName(match), true),
+            renderBracketMatch(match, index, getRoundName(match)),
           )}
         </div>
       </section>
@@ -2990,563 +3145,693 @@ export default function MatchesManagementPage() {
             )}
           </section>
 
-          {draw && (
-            <section
-              style={{
-                marginBottom: "10px",
-                padding: "14px 16px 12px",
-                border: "1px solid #dfe5ec",
-                borderRadius: "12px",
-                backgroundColor: "#ffffff",
-                color: "#0f172a",
-                boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
-              }}
-              className="matches-bracket-print"
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "12px",
-                  marginBottom: "8px",
-                }}
-              >
-                <div>
-                  <h2 style={{ margin: "0 0 5px", fontSize: "17px", color: "#0f172a" }}>
-                    Bracket rounds
-                  </h2>
-                  <p style={{ margin: 0, color: "#64748b", fontSize: "12px" }}>
-                    {isDoubleElimination
-                      ? "Winners, losers, and finals are grouped into separate bracket lanes."
-                      : thirdPlaceMatches.length > 0
-                        ? "The championship bracket leads to the final; the bronze match is shown separately."
-                      : "Bracket and match data loaded from the selected draw. Long player and team names wrap inside each match."}
+          {draw && (() => {
+            const isAllRounds = selectedBracketRound === "All";
+            const thirdPlaceTotal = thirdPlaceMatches.length;
+            const championshipTotal = championshipRounds.reduce(
+              (total, [, roundMatches]) => total + roundMatches.length,
+              0,
+            );
+            const roundFilterItems = [
+              {
+                value: "All",
+                label: "All rounds",
+                count: championshipTotal + thirdPlaceTotal,
+              },
+              ...championshipRounds.map(([roundName, roundMatches]) => ({
+                value: roundName,
+                label: roundName,
+                count: roundMatches.length,
+              })),
+              ...(thirdPlaceTotal > 0
+                ? [
+                    {
+                      value: THIRD_PLACE_FILTER,
+                      label: "Third-place match",
+                      count: thirdPlaceTotal,
+                    },
+                  ]
+                : []),
+            ];
+            const visibleChampionshipRounds = championshipRounds.filter(
+              ([roundName]) =>
+                isAllRounds || selectedBracketRound === roundName,
+            );
+            const printRoundCount = championshipRounds.length;
+            const hasPrintSheets =
+              printLayout === "sheets" &&
+              !isDoubleElimination &&
+              printRoundCount > 0;
+
+            const PRINT_SHEET_COLUMNS = 4;
+            const PRINT_SHEET_BODY_HEIGHT = 620;
+            const PRINT_BLOCK_HEADER_HEIGHT = 34;
+            const PRINT_BLOCK_GAP = 14;
+            const PRINT_CARD_ROW_HEIGHT = 118;
+
+            const printBlocks = [
+              ...championshipRounds.map(
+                ([roundName, roundMatches], roundIndex) => ({
+                  key: `round-${roundIndex}-${roundName}`,
+                  title: roundName,
+                  roundName,
+                  matches: roundMatches,
+                }),
+              ),
+              ...(thirdPlaceMatches.length > 0
+                ? [
+                    {
+                      key: "third-place",
+                      title: "Third-place match",
+                      roundName: null,
+                      matches: thirdPlaceMatches,
+                    },
+                  ]
+                : []),
+            ];
+            const printSheetPages = [];
+            {
+              let currentPage = { blocks: [], usedHeight: 0 };
+              const pushCurrentPage = () => {
+                if (currentPage.blocks.length === 0) return;
+                printSheetPages.push(currentPage);
+                currentPage = { blocks: [], usedHeight: 0 };
+              };
+              const makeSheetBlock = (block, startIndex, items) => ({
+                key: `${block.key}-${startIndex}`,
+                title:
+                  startIndex > 0
+                    ? `${block.title} (continued)`
+                    : block.title,
+                roundName: block.roundName,
+                rangeLabel:
+                  block.matches.length > PRINT_SHEET_COLUMNS * 5
+                    ? `Matches ${startIndex + 1}–${
+                        startIndex + items.length
+                      } of ${block.matches.length}`
+                    : `${items.length} ${
+                        items.length === 1 ? "match" : "matches"
+                      }`,
+                items: items.map((match, itemIndex) => ({
+                  match,
+                  index: startIndex + itemIndex,
+                })),
+              });
+
+              printBlocks.forEach((block) => {
+                const { matches: blockMatches } = block;
+                if (blockMatches.length === 0) return;
+                let start = 0;
+                while (start < blockMatches.length) {
+                  const remaining = blockMatches.length - start;
+                  const room =
+                    PRINT_SHEET_BODY_HEIGHT - currentPage.usedHeight;
+                  const remainingRows = Math.ceil(
+                    remaining / PRINT_SHEET_COLUMNS,
+                  );
+                  const wholeBlockHeight =
+                    PRINT_BLOCK_HEADER_HEIGHT +
+                    remainingRows * PRINT_CARD_ROW_HEIGHT -
+                    (remainingRows > 0 ? 10 : 0);
+                  const maxPageMatches = PRINT_SHEET_COLUMNS * 5;
+
+                  if (
+                    remaining <= maxPageMatches &&
+                    wholeBlockHeight <= room
+                  ) {
+                    currentPage.blocks.push(
+                      makeSheetBlock(
+                        block,
+                        start,
+                        blockMatches.slice(start),
+                      ),
+                    );
+                    currentPage.usedHeight +=
+                      wholeBlockHeight + PRINT_BLOCK_GAP;
+                    start = blockMatches.length;
+                    continue;
+                  }
+
+                  if (
+                    remaining <= maxPageMatches &&
+                    currentPage.blocks.length > 0
+                  ) {
+                    pushCurrentPage();
+                    continue;
+                  }
+
+                  const rowsThatFit = Math.floor(
+                    (room - PRINT_BLOCK_HEADER_HEIGHT + 10) /
+                      PRINT_CARD_ROW_HEIGHT,
+                  );
+                  if (rowsThatFit <= 0) {
+                    pushCurrentPage();
+                    continue;
+                  }
+                  const count = Math.min(
+                    remaining,
+                    rowsThatFit * PRINT_SHEET_COLUMNS,
+                    maxPageMatches,
+                  );
+                  const rowsUsed = Math.ceil(
+                    count / PRINT_SHEET_COLUMNS,
+                  );
+                  const blockHeight =
+                    PRINT_BLOCK_HEADER_HEIGHT +
+                    rowsUsed * PRINT_CARD_ROW_HEIGHT -
+                    10;
+                  currentPage.blocks.push(
+                    makeSheetBlock(
+                      block,
+                      start,
+                      blockMatches.slice(start, start + count),
+                    ),
+                  );
+                  currentPage.usedHeight +=
+                    blockHeight + PRINT_BLOCK_GAP;
+                  start += count;
+                  if (start < blockMatches.length) pushCurrentPage();
+                }
+              });
+              pushCurrentPage();
+            }
+            const printPlacementPage =
+              hasPrintSheets &&
+              thirdPlaceMatches.length > 0 &&
+              Boolean(placementColumn);
+            const printTotalPages =
+              printSheetPages.length + (printPlacementPage ? 1 : 0);
+            const categoryPrintLabel =
+              selectedCategory?.categoryName ||
+              selectedCategory?.name ||
+              "Category";
+
+            const renderPrintPageHeader = (pageNumber, totalPages) => (
+              <div className="matches-bracket-print-header">
+                <div style={{ minWidth: 0 }}>
+                  <div className="matches-bracket-print-brand">
+                    Nyx Tournament
+                  </div>
+                  <h1 className="matches-bracket-print-title">
+                    {selectedTournament?.title || "Tournament Bracket"}
+                  </h1>
+                  <p className="matches-bracket-print-subtitle">
+                    {categoryPrintLabel} · {drawFormatLabel} ·{" "}
+                    {formatTournamentDate(selectedTournament)}
                   </p>
                 </div>
-                <div
-                  className="matches-bracket-toolbar"
-                  style={{ display: "flex", alignItems: "center", gap: "7px" }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedBracketRound("All");
-                      window.requestAnimationFrame(() => window.print());
-                    }}
-                    style={{
-                      ...buttonStyle,
-                      padding: "8px 11px",
-                      backgroundColor: "#ffffff",
-                      border: "1px solid #cbd5e1",
-                      color: "#334155",
-                    }}
-                  >
-                    Print bracket
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setBracketZoom((zoom) =>
-                        Math.max(0.75, Number((zoom - 0.1).toFixed(2))),
-                      )
-                    }
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      borderRadius: "7px",
-                      border: "1px solid #cbd5e1",
-                      backgroundColor: "#ffffff",
-                      color: "#334155",
-                      cursor: "pointer",
-                    }}
-                  >
-                    −
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBracketZoom(1)}
-                    style={{
-                      height: "32px",
-                      borderRadius: "7px",
-                      border: "1px solid #cbd5e1",
-                      backgroundColor: "#ffffff",
-                      color: "#334155",
-                      padding: "0 10px",
-                      fontSize: "12px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {Math.round(bracketZoom * 100)}%
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setBracketZoom((zoom) =>
-                        Math.min(1.25, Number((zoom + 0.1).toFixed(2))),
-                      )
-                    }
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      borderRadius: "7px",
-                      border: "1px solid #cbd5e1",
-                      backgroundColor: "#ffffff",
-                      color: "#334155",
-                      cursor: "pointer",
-                    }}
-                  >
-                    +
-                  </button>
-                  <span
-                    style={{
-                      padding: "6px 10px",
-                      borderRadius: "20px",
-                      backgroundColor: isPublished ? "#123926" : "#3d3020",
-                      color: isPublished ? "#86efac" : "#fcd34d",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                    }}
-                  >
-                    {statusLabel}
+                <div className="matches-bracket-print-meta">
+                  <strong>{statusLabel}</strong>
+                  <span>
+                    {championshipRounds.length}{" "}
+                    {championshipRounds.length === 1
+                      ? "round"
+                      : "rounds"}{" "}
+                    · {matches.length} matches
+                  </span>
+                  <span>
+                    Page {pageNumber} of {totalPages}
+                  </span>
+                  <span>
+                    Printed{" "}
+                    {new Date().toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
                   </span>
                 </div>
               </div>
-              {rounds.length > 0 && (
-                <div
-                  className="matches-bracket-round-filters"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "7px",
-                    overflowX: "auto",
-                    paddingBottom: "6px",
-                  }}
-                >
-                  <div style={{ display: "flex", gap: "7px" }}>
-                    {[
-                      { value: "All", label: "All" },
-                      ...championshipRounds.map(([roundName]) => ({
-                        value: roundName,
-                        label: roundName,
-                      })),
-                      ...(thirdPlaceMatches.length > 0
-                        ? [
-                            {
-                              value: THIRD_PLACE_FILTER,
-                              label: "Third-place match",
-                            },
-                          ]
-                        : []),
-                    ].map(({ value, label }) => (
-                      <button
-                          key={value}
-                          type="button"
-                          onClick={() => setSelectedBracketRound(value)}
-                          style={{
-                            border:
-                              selectedBracketRound === value
-                                ? "1px solid #EF3340"
-                                : "1px solid #cbd5e1",
-                            borderRadius: "999px",
-                            backgroundColor:
-                              selectedBracketRound === value
-                                ? "#EF3340"
-                                : "#ffffff",
-                            color:
-                              selectedBracketRound === value
-                                ? "#ffffff"
-                                : "#475569",
-                            padding: "6px 10px",
-                            whiteSpace: "nowrap",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {label}
-                      </button>
-                    ))}
+            );
+
+            const renderPrintFooter = (pageNumber, totalPages) => (
+              <div className="matches-print-footer">
+                <span>
+                  {selectedTournament?.title || "Tournament Bracket"} ·{" "}
+                  {categoryPrintLabel} · {drawFormatLabel}
+                </span>
+                <span>
+                  Page {pageNumber} of {totalPages}
+                </span>
+              </div>
+            );
+
+            return (
+              <section
+                ref={bracketPrintRef}
+                className={`matches-bracket-print matches-bracket-shell${
+                  hasPrintSheets ? " has-print-sheets" : ""
+                }`}
+              >
+                <div className="matches-bracket-print-header">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="matches-bracket-print-brand">
+                      Nyx Tournament
+                    </div>
+                    <h1 className="matches-bracket-print-title">
+                      {selectedTournament?.title || "Tournament Bracket"}
+                    </h1>
+                    <p className="matches-bracket-print-subtitle">
+                      {selectedCategory?.categoryName ||
+                        selectedCategory?.name ||
+                        "Category"}{" "}
+                      · {drawFormatLabel} ·{" "}
+                      {formatTournamentDate(selectedTournament)}
+                    </p>
+                  </div>
+                  <div className="matches-bracket-print-meta">
+                    <strong>{statusLabel}</strong>
+                    <span>
+                      {championshipRounds.length}{" "}
+                      {championshipRounds.length === 1
+                        ? "round"
+                        : "rounds"}{" "}
+                      · {matches.length} matches
+                    </span>
+                    <span>
+                      Printed{" "}
+                      {new Date().toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </span>
                   </div>
                 </div>
-              )}
-              {thirdPlacePanel}
-              {rounds.length === 0 ? (
-                <p style={{ color: "#64748b", fontSize: "13px" }}>
-                  No bracket matches are available yet. Assign positions and
-                  publish the draw to generate the bracket.
-                </p>
-              ) : isDoubleElimination ? (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "14px",
-                    padding: "6px 0",
-                  }}
-                >
-                  {doubleEliminationSections.map((section) => {
-                    const visibleRounds = section.rounds
-                      .map(([roundName, roundMatches]) => [
-                        roundName,
-                        roundMatches.filter(
-                          (match) => !thirdPlaceMatchSet.has(match),
-                        ),
-                      ])
-                      .filter(
-                        ([roundName, roundMatches]) =>
-                          roundMatches.length > 0 &&
-                          (selectedBracketRound === "All" ||
-                            selectedBracketRound === roundName),
-                      );
-                    if (visibleRounds.length === 0) return null;
-
-                    const sectionColor =
-                      section.id === "winners"
-                        ? "#15803d"
-                        : section.id === "losers"
-                          ? "#b45309"
-                          : section.id === "finals"
-                            ? "#ae1236"
-                            : "#475569";
-
-                    return (
-                      <section
-                        key={section.id}
-                        aria-label={section.title}
-                        style={{
-                          minWidth: 0,
-                          border: "1px solid #e2e8f0",
-                          borderLeft: `4px solid ${sectionColor}`,
-                          borderRadius: "10px",
-                          backgroundColor: "#f8fafc",
-                        }}
+                <div className="matches-bracket-head">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="matches-bracket-eyebrow">Bracket view</div>
+                    <h2 className="matches-bracket-title">Bracket rounds</h2>
+                    <p className="matches-bracket-subtitle">
+                      {isDoubleElimination
+                        ? "Winners, losers, and finals are grouped into separate bracket lanes."
+                        : thirdPlaceMatches.length > 0
+                          ? "The championship bracket leads to the final; the bronze match is shown separately."
+                          : "Bracket and match data loaded from the selected draw. Long player and team names wrap inside each match."}
+                    </p>
+                  </div>
+                  <div className="matches-bracket-toolbar matches-bracket-head-actions">
+                    <span
+                      className={`matches-bracket-status-pill ${
+                        isPublished ? "is-published" : "is-draft"
+                      }`}
+                    >
+                      <span
+                        className="matches-bracket-status-dot"
+                        aria-hidden="true"
+                      />
+                      {statusLabel}
+                    </span>
+                    <div
+                      className="matches-bracket-print-modes"
+                      role="group"
+                      aria-label="Print layout"
+                    >
+                      <button
+                        type="button"
+                        className={`matches-bracket-print-mode${
+                          printLayout === "bracket" ? " is-active" : ""
+                        }`}
+                        aria-pressed={printLayout === "bracket"}
+                        title="Print the full bracket diagram scaled to fit one landscape page"
+                        onClick={() => setPrintLayout("bracket")}
                       >
-                        <div
+                        Full bracket
+                      </button>
+                      <button
+                        type="button"
+                        className={`matches-bracket-print-mode${
+                          printLayout === "sheets" ? " is-active" : ""
+                        }`}
+                        aria-pressed={printLayout === "sheets"}
+                        disabled={isDoubleElimination}
+                        title={
+                          isDoubleElimination
+                            ? "Round sheets are available for single-elimination brackets"
+                            : "Print match cards grouped by round, four per row"
+                        }
+                        onClick={() => setPrintLayout("sheets")}
+                      >
+                        Round sheets
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="matches-bracket-print-btn"
+                      onClick={() => {
+                        setSelectedBracketRound("All");
+                        window.requestAnimationFrame(() => window.print());
+                      }}
+                    >
+                      Print bracket
+                    </button>
+                  </div>
+                </div>
+
+                {rounds.length > 0 && (
+                  <div className="matches-bracket-toolbar matches-bracket-controls">
+                    <div
+                      className="matches-bracket-round-filters"
+                      role="group"
+                      aria-label="Filter bracket rounds"
+                    >
+                      {roundFilterItems.map(({ value, label, count }) => {
+                        const active = selectedBracketRound === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={active}
+                            className={`matches-round-chip${
+                              active ? " is-active" : ""
+                            }`}
+                            onClick={() => setSelectedBracketRound(value)}
+                          >
+                            <span>{label}</span>
+                            <span className="matches-round-chip-count">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div
+                      className="matches-bracket-zoom-controls"
+                      role="group"
+                      aria-label="Bracket zoom controls"
+                    >
+                      <button
+                        type="button"
+                        aria-label="Zoom out"
+                        title="Zoom out"
+                        disabled={bracketZoom <= 0.75}
+                        onClick={() =>
+                          setBracketZoom((zoom) =>
+                            Math.max(
+                              0.75,
+                              Number((zoom - 0.1).toFixed(2)),
+                            ),
+                          )
+                        }
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        className="matches-bracket-zoom-value"
+                        onClick={() => setBracketZoom(1)}
+                        title="Reset zoom"
+                      >
+                        {Math.round(bracketZoom * 100)}%
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Zoom in"
+                        title="Zoom in"
+                        disabled={bracketZoom >= 1.25}
+                        onClick={() =>
+                          setBracketZoom((zoom) =>
+                            Math.min(
+                              1.25,
+                              Number((zoom + 0.1).toFixed(2)),
+                            ),
+                          )
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="matches-bracket-print-body">
+                {rounds.length === 0 ? (
+                  <div className="matches-bracket-empty">
+                    <strong>Bracket not generated yet</strong>
+                    <span>
+                      Assign positions and publish the draw to generate the
+                      bracket.
+                    </span>
+                  </div>
+                ) : isDoubleElimination ? (
+                  <div className="matches-bracket-sections">
+                    {doubleEliminationSections.map((section) => {
+                      const visibleRounds = section.rounds
+                        .map(([roundName, roundMatches]) => [
+                          roundName,
+                          roundMatches.filter(
+                            (match) => !thirdPlaceMatchSet.has(match),
+                          ),
+                        ])
+                        .filter(
+                          ([roundName, roundMatches]) =>
+                            roundMatches.length > 0 &&
+                            (isAllRounds ||
+                              selectedBracketRound === roundName),
+                        );
+                      if (visibleRounds.length === 0) return null;
+                      const theme =
+                        BRACKET_SECTION_THEMES[section.id] ||
+                        BRACKET_SECTION_THEMES.other;
+                      const visibleMatchCount = visibleRounds.reduce(
+                        (total, [, roundMatches]) =>
+                          total + roundMatches.length,
+                        0,
+                      );
+                      return (
+                        <section
+                          key={section.id}
+                          aria-label={section.title}
+                          className="matches-double-section"
                           style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: "12px",
-                            padding: "12px 14px",
-                            borderBottom: "1px solid #e2e8f0",
+                            "--section-color": theme.color,
+                            "--section-soft": theme.soft,
+                            "--section-border": theme.border,
                           }}
                         >
-                          <div>
-                            <h3
-                              style={{
-                                margin: 0,
-                                color: "#0f172a",
-                                fontSize: "14px",
-                              }}
-                            >
-                              {section.title}
-                            </h3>
-                            <p
-                              style={{
-                                margin: "3px 0 0",
-                                color: "#64748b",
-                                fontSize: "11px",
-                              }}
-                            >
-                              {section.description}
-                            </p>
+                          <div className="matches-double-section-head">
+                            <div className="matches-double-section-title-wrap">
+                              <span
+                                className="matches-double-section-mark"
+                                aria-hidden="true"
+                              />
+                              <div style={{ minWidth: 0 }}>
+                                <h3>{section.title}</h3>
+                                <p>{section.description}</p>
+                              </div>
+                            </div>
+                            <span className="matches-double-section-count">
+                              {visibleMatchCount}{" "}
+                              {visibleMatchCount === 1
+                                ? "match"
+                                : "matches"}
+                            </span>
                           </div>
-                          <span
-                            style={{
-                              flex: "0 0 auto",
-                              padding: "4px 8px",
-                              borderRadius: "999px",
-                              backgroundColor: "#ffffff",
-                              color: sectionColor,
-                              border: `1px solid ${sectionColor}33`,
-                              fontSize: "10px",
-                              fontWeight: 800,
-                            }}
-                          >
-                            {visibleRounds.reduce(
-                              (total, [, roundMatches]) =>
-                                total + roundMatches.length,
-                              0,
-                            )}{" "}
-                            matches
-                          </span>
-                        </div>
-                        <div
-                          className="matches-bracket-canvas"
-                          style={{
-                            overflowX: "auto",
-                            padding: "12px",
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "flex-start",
-                              gap: "12px",
-                              transform: `scale(${bracketZoom})`,
-                              transformOrigin: "top left",
-                              width: `${100 / bracketZoom}%`,
-                            }}
-                          >
-                            {visibleRounds.map(
-                              ([roundName, roundMatches], roundIndex) => (
+                          <div className="matches-bracket-canvas matches-double-canvas">
+                            <div
+                              className="matches-bracket-zoom"
+                              style={{ zoom: bracketZoom }}
+                            >
+                              <div className="matches-double-rounds">
+                                {visibleRounds.map(
+                                  ([roundName, roundMatches], roundIndex) => (
+                                    <div
+                                      key={roundName}
+                                      className="matches-bracket-column"
+                                    >
+                                      <div
+                                        className="matches-bracket-round-head"
+                                        title={roundName}
+                                      >
+                                        <span className="matches-bracket-round-index">
+                                          {roundIndex + 1}
+                                        </span>
+                                        <span className="matches-bracket-round-name">
+                                          {roundName}
+                                        </span>
+                                        <span className="matches-bracket-round-count">
+                                          {roundMatches.length}
+                                        </span>
+                                      </div>
+                                      <div className="matches-bracket-match-list">
+                                        {roundMatches.map((match, index) =>
+                                          renderBracketMatch(
+                                            match,
+                                            index,
+                                            roundName,
+                                          ),
+                                        )}
+                                      </div>
+                                    </div>
+                                  ),
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </section>
+                      );
+                    })}
+                    {placementColumn}
+                  </div>
+                ) : (
+                  selectedBracketRound !== THIRD_PLACE_FILTER && (
+                    <div className="matches-bracket-canvas">
+                      <div
+                        className="matches-bracket-zoom"
+                        style={{ zoom: bracketZoom }}
+                      >
+                        {isAllRounds &&
+                          renderChampionshipConnectors(BRACKET_HEADER_HEIGHT)}
+                        <div className="matches-bracket-rounds">
+                          {visibleChampionshipRounds.map(
+                            ([roundName, roundMatches]) => {
+                              const sourceRoundIndex =
+                                championshipRounds.findIndex(
+                                  ([name]) => name === roundName,
+                                );
+                              const layoutRoundIndex = isAllRounds
+                                ? sourceRoundIndex
+                                : 0;
+                              const gap = isAllRounds
+                                ? getBracketMatchGap(layoutRoundIndex)
+                                : 12;
+                              const paddingTop = isAllRounds
+                                ? getBracketRoundPadding(layoutRoundIndex)
+                                : 0;
+                              return (
                                 <div
                                   key={roundName}
+                                  className="matches-bracket-track"
                                   style={{
-                                    flex: `0 0 ${BRACKET_COLUMN_WIDTH}px`,
-                                    width: `${BRACKET_COLUMN_WIDTH}px`,
-                                    minWidth: 0,
+                                    flex: `0 0 ${
+                                      isAllRounds
+                                        ? BRACKET_TRACK_WIDTH
+                                        : BRACKET_COLUMN_WIDTH
+                                    }px`,
+                                    width: `${
+                                      isAllRounds
+                                        ? BRACKET_TRACK_WIDTH
+                                        : BRACKET_COLUMN_WIDTH
+                                    }px`,
                                   }}
                                 >
                                   <div
+                                    className="matches-bracket-column"
                                     style={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: "8px",
-                                      minHeight: "30px",
-                                      marginBottom: "8px",
+                                      width: `${BRACKET_COLUMN_WIDTH}px`,
                                     }}
                                   >
-                                    <span
+                                    <div
+                                      className="matches-bracket-round-head"
+                                      title={roundName}
+                                    >
+                                      <span className="matches-bracket-round-index">
+                                        {sourceRoundIndex + 1}
+                                      </span>
+                                      <span className="matches-bracket-round-name">
+                                        {roundName}
+                                      </span>
+                                      <span className="matches-bracket-round-count">
+                                        {roundMatches.length}
+                                      </span>
+                                    </div>
+                                    <div
+                                      className="matches-bracket-match-list"
                                       style={{
-                                        width: "22px",
-                                        height: "22px",
-                                        flex: "0 0 22px",
-                                        display: "grid",
-                                        placeItems: "center",
-                                        borderRadius: "50%",
-                                        backgroundColor: `${sectionColor}14`,
-                                        color: sectionColor,
-                                        fontSize: "10px",
-                                        fontWeight: 800,
+                                        paddingTop: `${paddingTop}px`,
+                                        gap: `${gap}px`,
                                       }}
                                     >
-                                      {roundIndex + 1}
-                                    </span>
-                                    <strong
-                                      style={{
-                                        color: "#334155",
-                                        fontSize: "11px",
-                                        lineHeight: 1.3,
-                                      }}
-                                    >
-                                      {roundName}
-                                    </strong>
-                                    <span
-                                      style={{
-                                        marginLeft: "auto",
-                                        color: "#64748b",
-                                        fontSize: "10px",
-                                        whiteSpace: "nowrap",
-                                      }}
-                                    >
-                                      {roundMatches.length} matches
-                                    </span>
-                                  </div>
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      flexDirection: "column",
-                                      gap: "8px",
-                                    }}
-                                  >
-                                    {roundMatches.map((match, index) =>
-                                      renderBracketMatch(
-                                        match,
-                                        index,
-                                        roundName,
-                                        true,
-                                      ),
-                                    )}
+                                      {roundMatches.map((match, index) =>
+                                        renderBracketMatch(
+                                          match,
+                                          index,
+                                          roundName,
+                                        ),
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
-                              ),
-                            )}
-                          </div>
+                              );
+                            },
+                          )}
+                          {placementColumn}
                         </div>
-                      </section>
-                    );
-                  })}
-                  {placementColumn}
+                      </div>
+                    </div>
+                  )
+                )}
+                {thirdPlacePanel}
                 </div>
-              ) : (
-                <div
-                  className="matches-bracket-canvas"
-                  style={{
-                    display: "flex",
-                    alignItems: "stretch",
-                    gap: "0",
-                    overflowX: "auto",
-                    padding: "6px 8px 8px",
-                    position: "relative",
-                    transform: `scale(${bracketZoom})`,
-                    transformOrigin: "top left",
-                    width: `${100 / bracketZoom}%`,
-                  }}
-                >
-                  {selectedBracketRound === "All" && (
-                    <svg
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        inset: "0",
-                        width: "100%",
-                        height: "100%",
-                        pointerEvents: "none",
-                        zIndex: 0,
-                        overflow: "visible",
-                      }}
-                    >
-                      {championshipRounds.map(
-                        ([roundName, roundMatches], roundIndex) => {
-                          if (roundIndex >= championshipRounds.length - 1) {
-                            return null;
-                          }
-                          const nextRoundMatches =
-                            championshipRounds[roundIndex + 1]?.[1] || [];
-                          const cardGap = getBracketMatchGap(roundIndex);
-                          const nextCardGap = getBracketMatchGap(
-                            roundIndex + 1,
-                          );
-                          const cardPitch = BRACKET_MATCH_HEIGHT + cardGap;
-                          const nextCardPitch =
-                            BRACKET_MATCH_HEIGHT + nextCardGap;
-                          const roundPadding =
-                            getBracketRoundPadding(roundIndex);
-                          const nextRoundPadding =
-                            getBracketRoundPadding(roundIndex + 1);
-                          const sourceX =
-                            8 +
-                            roundIndex * BRACKET_TRACK_WIDTH +
-                            BRACKET_COLUMN_WIDTH;
-                          const targetX =
-                            8 +
-                            (roundIndex + 1) * BRACKET_TRACK_WIDTH;
-                          const joinX = sourceX + 9;
-
-                          return roundMatches
-                            .filter((_, index) => index % 2 === 0)
-                            .map((_, pairIndex) => {
-                            const sourceIndex = pairIndex * 2;
-                            const sourceMatch =
-                              roundMatches[sourceIndex];
-                            const pairedMatch =
-                              roundMatches[sourceIndex + 1];
-                            if (!sourceMatch && !pairedMatch) return null;
-
-                            const firstY =
-                              8 +
-                              roundPadding +
-                              sourceIndex * cardPitch +
-                              BRACKET_MATCH_HEIGHT / 2;
-                            const secondY =
-                              8 +
-                              roundPadding +
-                              (sourceIndex + 1) * cardPitch +
-                              BRACKET_MATCH_HEIGHT / 2;
-                            const targetY =
-                              8 +
-                              nextRoundPadding +
-                              pairIndex * nextCardPitch +
-                              BRACKET_MATCH_HEIGHT / 2;
-                            const topY = Math.min(firstY, secondY);
-                            const bottomY =
-                              pairedMatch == null
-                                ? firstY
-                                : Math.max(firstY, secondY);
-                            const targetYWithinNext =
-                              pairIndex < nextRoundMatches.length
-                                ? targetY
-                                : (topY + bottomY) / 2;
-
-                            return (
-                              <g
-                                key={`${roundName}-connector-${pairIndex}`}
-                                fill="none"
-                                stroke="#94a3b8"
-                                strokeWidth="1.5"
-                                strokeLinecap="square"
-                                strokeLinejoin="round"
-                              >
-                                <path d={`M ${sourceX} ${firstY} H ${joinX}`} />
-                                {pairedMatch && (
-                                  <path
-                                    d={`M ${sourceX} ${secondY} H ${joinX}`}
-                                  />
-                                )}
-                                {pairedMatch && (
-                                  <path
-                                    d={`M ${joinX} ${topY} V ${bottomY}`}
-                                  />
-                                )}
-                                <path
-                                  d={`M ${joinX} ${targetYWithinNext} H ${targetX}`}
-                                />
-                              </g>
-                            );
-                            });
-                        },
-                      )}
-                    </svg>
-                  )}
-                  {selectedBracketRound !== THIRD_PLACE_FILTER &&
-                    championshipRounds
-                      .filter(
-                        ([roundName]) =>
-                          selectedBracketRound === "All" ||
-                          selectedBracketRound === roundName,
-                      )
-                      .map(([roundName, roundMatches], roundIndex) => (
+                {hasPrintSheets && (
+                  <div className="matches-print-sheets" aria-hidden="true">
+                    {printSheetPages.map((page, pageIndex) => (
                       <div
-                        key={roundName}
-                        style={{
-                          display: "flex",
-                          alignItems: "stretch",
-                          flex: `0 0 ${BRACKET_TRACK_WIDTH}px`,
-                          width: `${BRACKET_TRACK_WIDTH}px`,
-                          position: "relative",
-                        }}
+                        key={`print-page-${pageIndex}`}
+                        className="matches-print-page"
                       >
-                        <div
-                          style={{
-                            width: `${BRACKET_COLUMN_WIDTH}px`,
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: `${getBracketMatchGap(roundIndex)}px`,
-                            paddingTop: `${getBracketRoundPadding(roundIndex)}px`,
-                          }}
-                        >
-                          <h3
-                            style={{
-                              height: "18px",
-                              margin: 0,
-                              color: "#475569",
-                              fontSize: "11px",
-                              textTransform: "uppercase",
-                              letterSpacing: "0.04em",
-                              position: "absolute",
-                              transform: "translateY(-22px)",
-                            }}
-                          >
-                            {roundName}
-                          </h3>
-                          {roundMatches.map((match, index) =>
-                            renderBracketMatch(match, index, roundName),
-                          )}
+                        {renderPrintPageHeader(
+                          pageIndex + 1,
+                          printTotalPages,
+                        )}
+                        <div className="matches-print-sheet-content">
+                          {page.blocks.map((block) => (
+                            <section
+                              key={block.key}
+                              className="matches-print-block"
+                            >
+                              <div className="matches-print-block-head">
+                                <h3>{block.title}</h3>
+                                <span>{block.rangeLabel}</span>
+                              </div>
+                              <div className="matches-print-grid">
+                                {block.items.map(({ match, index }) => {
+                                  const cardRoundName =
+                                    block.roundName ?? getRoundName(match);
+                                  return (
+                                    <div
+                                      key={`${block.key}-${index}`}
+                                      className="matches-print-cell"
+                                    >
+                                      {renderBracketMatch(
+                                        match,
+                                        index,
+                                        cardRoundName,
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </section>
+                          ))}
                         </div>
-                        {selectedBracketRound === "All" &&
-                          roundIndex <
-                            championshipRounds.length - 1 && (
-                            <div style={{ width: "18px", flex: "0 0 18px" }} />
-                          )}
+                        {renderPrintFooter(
+                          pageIndex + 1,
+                          printTotalPages,
+                        )}
                       </div>
                     ))}
-                  {placementColumn}
-                </div>
-              )}
-            </section>
-          )}
+                    {printPlacementPage && (
+                      <div className="matches-print-page">
+                        {renderPrintPageHeader(
+                          printTotalPages,
+                          printTotalPages,
+                        )}
+                        <div className="matches-print-extras">
+                          {placementColumn}
+                        </div>
+                        {renderPrintFooter(
+                          printTotalPages,
+                          printTotalPages,
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
+
 
           {draw && (isFinalized || getChampion(draw)) && (() => {
             const champion = getChampion(draw);
