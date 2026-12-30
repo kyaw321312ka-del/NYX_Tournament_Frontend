@@ -122,32 +122,70 @@ function shuffle(items) {
   return shuffledItems;
 }
 
-function createAutoAssignments(registrations, positionLimit) {
+function createAutoAssignments(
+  registrations,
+  positionLimit,
+  currentAssignments = {},
+) {
   const byeCount = positionLimit - registrations.length;
-  const byeMatchIndexes = new Set(
-    shuffle(
-      Array.from({ length: positionLimit / 2 }, (_, index) => index),
-    ).slice(0, byeCount),
+  const result = { ...currentAssignments };
+  const occupiedPositions = new Set(
+    Object.values(currentAssignments).map(Number),
   );
-  const positions = [];
+  const remainingRegistrations = shuffle(
+    registrations.filter(
+      (registration) =>
+        currentAssignments[String(getRegistrationId(registration))] == null,
+    ),
+  );
+  const freePositions = Array.from(
+    { length: positionLimit },
+    (_, index) => index + 1,
+  ).filter((position) => !occupiedPositions.has(position));
+  const matchPairs = Array.from(
+    { length: positionLimit / 2 },
+    (_, index) => [index * 2 + 1, index * 2 + 2],
+  );
+  const byeEligiblePairs = shuffle(
+    matchPairs.filter((pair) => pair.some((position) => !occupiedPositions.has(position))),
+  );
+  let positionsToFill;
 
-  for (let matchIndex = 0; matchIndex < positionLimit / 2; matchIndex += 1) {
-    const firstPosition = matchIndex * 2 + 1;
-    if (byeMatchIndexes.has(matchIndex)) {
-      positions.push(
-        firstPosition + Math.floor(Math.random() * 2),
-      );
-    } else {
-      positions.push(firstPosition, firstPosition + 1);
-    }
+  if (byeEligiblePairs.length >= byeCount) {
+    const byePositions = new Set(
+      byeEligiblePairs.slice(0, byeCount).map((pair) => {
+        const available = pair.filter(
+          (position) => !occupiedPositions.has(position),
+        );
+        return available[Math.floor(Math.random() * available.length)];
+      }),
+    );
+    positionsToFill = shuffle(
+      freePositions.filter((position) => !byePositions.has(position)),
+    );
+  } else {
+    const positionsForEmptyMatches = matchPairs
+      .filter((pair) => pair.every((position) => !occupiedPositions.has(position)))
+      .map((pair) => {
+        const position = pair[Math.floor(Math.random() * pair.length)];
+        return position;
+      });
+    positionsToFill = [
+      ...positionsForEmptyMatches,
+      ...shuffle(
+        freePositions.filter(
+          (position) => !positionsForEmptyMatches.includes(position),
+        ),
+      ),
+    ];
   }
 
-  return Object.fromEntries(
-    shuffle(registrations).map((registration, index) => [
-      String(getRegistrationId(registration)),
-      String(positions[index]),
-    ]),
-  );
+  remainingRegistrations.forEach((registration, index) => {
+    result[String(getRegistrationId(registration))] = String(
+      positionsToFill[index],
+    );
+  });
+  return result;
 }
 
 function unwrapDraw(data) {
@@ -1559,21 +1597,44 @@ export default function MatchesManagementPage() {
       );
       return;
     }
-    if (
-      Object.keys(assignments).length > 0 &&
-      !window.confirm(
-        "Auto-assign will replace all current bracket positions with a randomized assignment. Continue?",
-      )
-    ) {
-      return;
+    const currentAssignments = {};
+    const occupiedPositions = new Set();
+    for (const registration of eligibleRegistrations) {
+      const registrationId = String(getRegistrationId(registration));
+      const currentPosition = assignments[registrationId];
+      if (currentPosition == null || currentPosition === "") continue;
+
+      const position = Number(currentPosition);
+      if (
+        !Number.isInteger(position) ||
+        position < 1 ||
+        position > positionLimit ||
+        occupiedPositions.has(position)
+      ) {
+        setActionError(
+          "Current bracket positions contain an invalid or duplicate position. Correct them before auto-assigning.",
+        );
+        return;
+      }
+
+      currentAssignments[registrationId] = String(position);
+      occupiedPositions.add(position);
     }
 
-    setAssignments(createAutoAssignments(eligibleRegistrations, positionLimit));
+    const remainingCount =
+      eligibleRegistrations.length - Object.keys(currentAssignments).length;
+    setAssignments(
+      createAutoAssignments(
+        eligibleRegistrations,
+        positionLimit,
+        currentAssignments,
+      ),
+    );
     setPositionsSaved(false);
     setActionError("");
     const byeCount = positionLimit - eligibleRegistrations.length;
     setNotice(
-      `Randomly assigned ${eligibleRegistrations.length} registrations across ${positionLimit} positions with ${byeCount} first-round bye${byeCount === 1 ? "" : "s"}. Save positions or publish to apply them.`,
+      `Kept ${Object.keys(currentAssignments).length} existing position${Object.keys(currentAssignments).length === 1 ? "" : "s"} and randomly assigned ${remainingCount} remaining player${remainingCount === 1 ? "" : "s"} across ${positionLimit} positions with ${byeCount} first-round bye${byeCount === 1 ? "" : "s"}. Save positions or publish to apply them.`,
     );
   }
 
@@ -2921,9 +2982,9 @@ export default function MatchesManagementPage() {
                   {busyAction === "publish" ? "Publishing…" : "Publish draw"}
                 </button>
                 <span style={{ color: "#64748b", fontSize: "11px" }}>
-                  Auto-assign randomizes players and spreads byes across
-                  separate first-round matches. Saving replaces all positions
-                  currently stored for this draw.
+                  Auto-assign keeps existing positions and randomizes only
+                  unassigned players. Saving replaces all positions currently
+                  stored for this draw.
                 </span>
               </div>
             )}
